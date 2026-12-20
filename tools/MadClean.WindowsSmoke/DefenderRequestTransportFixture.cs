@@ -40,6 +40,20 @@ internal static partial class NativeFixtures
                 report.Pass("defender-request-transport-stderr", "The inert success marker was rejected when standard error was present.");
             else
                 report.Unknown("defender-request-transport-stderr", "Rejection of the inert marker with standard error was not established.");
+
+            if (token.IsCancellationRequested) return;
+            var failedExit = DefenderRequestTransport.ObserveFailedExitFixtureAsync(host).GetAwaiter().GetResult();
+            if (!token.IsCancellationRequested && failedExit)
+                report.Pass("defender-request-failed-exit", "A clean marker with exit code 23 yielded an unknown submission.");
+            else
+                report.Unknown("defender-request-failed-exit", "The failed-exit response was not verified.");
+
+            if (token.IsCancellationRequested) return;
+            var largeError = DefenderRequestTransport.ObserveLargeDiagnosticFixtureAsync(host).GetAwaiter().GetResult();
+            if (!token.IsCancellationRequested && largeError)
+                report.Pass("defender-request-large-stderr", "The inert client settled after a large diagnostic and its subsequent marker was suppressed.");
+            else
+                report.Unknown("defender-request-large-stderr", "The large diagnostic response was not verified.");
         }
         catch (Exception)
         {
@@ -49,6 +63,10 @@ internal static partial class NativeFixtures
                 report.Unknown("defender-request-script-syntax", "The Windows PowerShell parser result was not established.");
             if (!report.HasCheck("defender-request-transport-stderr"))
                 report.Unknown("defender-request-transport-stderr", "Rejection of the inert marker with standard error was not established.");
+            if (!report.HasCheck("defender-request-failed-exit"))
+                report.Unknown("defender-request-failed-exit", "The failed-exit response was not verified.");
+            if (!report.HasCheck("defender-request-large-stderr"))
+                report.Unknown("defender-request-large-stderr", "The large diagnostic response was not verified.");
         }
     }
 

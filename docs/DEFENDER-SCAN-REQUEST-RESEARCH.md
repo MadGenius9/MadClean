@@ -148,3 +148,7 @@ The portable tests use fragmented memory streams. The next Windows run should re
 The fixed Windows client now shares its lifetime logic with portable fault tests. A normal false Start permits release. A thrown Start, failed exit wait or failed disposal keeps the caller pending. A shared process-lifetime task roots those pending continuations even if the original observer drops its task. Successful exit still requires settlement of both drains and the input writer before disposal. A settled pipe failure or an unreadable exit code supplies no request result.
 
 The local Release build passed with zero warnings and errors. The suite passed 2,791 tests with 13 skipped, including 12 passing controlled lifetime cases. These cases use managed stand-ins and launch no child. Actual Windows fault behavior, practical recovery from uncertain ownership and provider scope binding remain open. The production guard is unchanged.
+
+## Hosted client fault checks
+
+Two additional inert Windows clients use the same trusted executable, input token and process lifetime as the clean transport fixture. One writes the exact success marker and exits with code 23. A pass requires the clean marker, that exit code and an Unknown submission. The other writes 128 KiB of diagnostic text before its success marker. A pass requires a settled child, the expected marker, a diagnostic indication and a suppressed result. No child imports Defender or requests a scan. Neither test simulates a failed process start or proves folder binding.

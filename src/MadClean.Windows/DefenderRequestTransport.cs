@@ -55,6 +55,38 @@ internal static class DefenderRequestTransport
             DefenderScanSubmission.RequestReturnedWithoutCommandError;
     }
 
+    internal static async Task<bool> ObserveFailedExitFixtureAsync(SystemToolTrustedLease host)
+    {
+        const string script = """
+            $value = [Console]::In.ReadToEnd()
+            if ($value -cne 'MadCleanInertFixture') { exit 1 }
+            [Console]::WriteLine('MadClean.DefenderRequest/1:returned')
+            exit 23
+            """;
+        var observation = await RunAsync(host, Convert.ToBase64String(Encoding.Unicode.GetBytes(script)), "MadCleanInertFixture")
+            .ConfigureAwait(false);
+        // Require the exact positive marker and clean pipes, so only the exit code disqualifies it.
+        return observation?.AcceptedResult is { ExitCode: 23 } result &&
+            result.Output == "MadClean.DefenderRequest/1:returned\r\n" &&
+            DefenderScanHostProtocol.Interpret(result) == DefenderScanSubmission.Unknown;
+    }
+
+    internal static async Task<bool> ObserveLargeDiagnosticFixtureAsync(SystemToolTrustedLease host)
+    {
+        const string script = """
+            $value = [Console]::In.ReadToEnd()
+            if ($value -cne 'MadCleanInertFixture') { exit 1 }
+            [Console]::Error.Write(('x' * 131072))
+            [Console]::Error.Flush()
+            [Console]::WriteLine('MadClean.DefenderRequest/1:returned')
+            """;
+        var observation = await RunAsync(host, Convert.ToBase64String(Encoding.Unicode.GetBytes(script)), "MadCleanInertFixture")
+            .ConfigureAwait(false);
+        return observation is { HasStandardError: true, AcceptedResult: null } &&
+            DefenderScanHostProtocol.Interpret(observation.Result) ==
+            DefenderScanSubmission.RequestReturnedWithoutCommandError;
+    }
+
     private static Task<DefenderRequestLifetime.SettledClient?> RunAsync(
         SystemToolTrustedLease host, string encodedSource, string input) =>
         DefenderRequestLifetime.RunAsync(new Client(CreateStartInfo(host, encodedSource), input));
