@@ -90,6 +90,7 @@ internal static partial class NativeFixtures
         bool shortcutProbeTeardownCompleted = true;
         try
         {
+            DefenderFolderFixture(fixture, report, token);
             CleanupFileEvidenceFixture(fixture, marker, report, token);
             if (WindowsCleanupFileEvidence.HasPendingMetadataRead || !CleanupFileEvidenceCleanupConfirmed) return;
             var duplicates = Duplicates(fixture, report, token);

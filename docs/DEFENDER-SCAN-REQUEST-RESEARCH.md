@@ -152,3 +152,9 @@ The local Release build passed with zero warnings and errors. The suite passed 2
 ## Hosted client fault checks
 
 Two additional inert Windows clients use the same trusted executable, input token and process lifetime as the clean transport fixture. One writes the exact success marker and exits with code 23. A pass requires the clean marker, that exit code and an Unknown submission. The other writes 128 KiB of diagnostic text before its success marker. A pass requires a settled child, the expected marker, a diagnostic indication and a suppressed result. No child imports Defender or requests a scan. Neither test simulates a failed process start or proves folder binding.
+
+## Folder identity comparison
+
+The explicit folder review opens a second no-follow directory chain while retaining the first. Each component from the drive root through the selected folder must match by volume and 128-bit file ID at the same depth. Both chains must use one volume with distinct nonempty IDs. Paths and attributes are rechecked through both sets of handles before release. The disabled client repeats this comparison immediately before its request boundary and retains the first chain through settlement.
+
+The hosted defender-folder-scope check exercises the public observation against the existing owned fixture directory, its marker file and a missing child. It exports no paths, identities or contents. A matching directory observation is Partial. The comparison covers a single check, not continuity from the picker to a later request, descendant traversal or the identity Defender would open. This adds no scan permission.
