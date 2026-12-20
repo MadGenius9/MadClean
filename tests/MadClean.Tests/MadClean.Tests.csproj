@@ -29,6 +29,7 @@
         <Compile Include="../../src/MadClean.Windows/MsiClientStartBoundary.cs" Link="WindowsPortable/MsiClientStartBoundary.cs"/>
         <Compile Include="../../src/MadClean.Windows/MsiQualificationSourceProfile.cs" Link="WindowsPortable/MsiQualificationSourceProfile.cs"/>
         <Compile Include="../../src/MadClean.Windows/ExistingJournalReaderQualificationProfile.cs" Link="WindowsPortable/ExistingJournalReaderQualificationProfile.cs"/>
+        <Compile Include="../../src/MadClean.Windows/DefenderRequestPipe.cs" Link="WindowsPortable/DefenderRequestPipe.cs"/>
         <Compile Include="../../src/MadClean.Windows/SystemToolOutputDrain.cs" Link="WindowsPortable/SystemToolOutputDrain.cs"/>
         <Compile Include="../../src/MadClean.Windows/SystemRepairDirectPipeReader.cs" Link="WindowsPortable/SystemRepairDirectPipeReader.cs"/>
         <Compile Include="../../src/MadClean.Windows/SystemToolJournalRelativeFileProtocol.cs" Link="WindowsPortable/SystemToolJournalRelativeFileProtocol.cs"/>

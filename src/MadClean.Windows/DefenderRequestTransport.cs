@@ -135,25 +135,13 @@ internal static class DefenderRequestTransport
         catch (Exception) { return false; }
     }
 
-    private static async Task<string?> DrainAsync(Process child, bool standardOutput)
+    private static Task<string?> DrainAsync(Process child, bool standardOutput)
     {
-        char[] buffer = new char[256];
         try
         {
-            var stream = standardOutput ? child.StandardOutput : child.StandardError;
-            var text = new StringBuilder();
-            bool exceeded = false, diagnosticSeen = false;
-            int count;
-            while ((count = await stream.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) != 0)
-            {
-                if (!standardOutput) { diagnosticSeen = true; continue; }
-                if (exceeded) continue;
-                if (text.Length + count <= 64) text.Append(buffer, 0, count);
-                else { exceeded = true; text.Clear(); }
-            }
-            return exceeded ? null : diagnosticSeen ? "present" : text.ToString();
+            var reader = standardOutput ? child.StandardOutput : child.StandardError;
+            return DefenderRequestPipe.DrainAsync(reader.BaseStream, standardOutput);
         }
-        catch (Exception) { return null; }
-        finally { Array.Clear(buffer); }
+        catch (Exception) { return Task.FromResult<string?>(null); }
     }
 }

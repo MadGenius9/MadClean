@@ -134,3 +134,11 @@ Locked restore and the local Release solution build passed with zero warnings or
 Hosted run [45886104049](https://github.com/MadGenius9/MadClean/actions/runs/45886104049), source `29a038c3f30869475e886aa8cf41dd2301078b4a` and verification commit `1df881f`, passed build, unit tests, the Defender command profile and the inert request transport. The runtime report recorded 91 passed, 11 inconclusive and zero failed checks.
 
 The follow-up sends the actual fixed request source to a trusted Windows PowerShell child's parser without evaluating it. A separate inert child emits both the expected success marker and standard error. The fixture checks that the shared transport suppresses that marker as a request result. It retains only the presence of standard error and exports no stream content. These checks provide separate syntax and transport evidence. The launch gate remains disabled. A genuine submission, scope binding across the provider boundary and handling of uncertain client ownership still need separately scoped Windows qualification.
+
+## Raw pipe validation
+
+[Run 45888358426](https://github.com/MadGenius9/MadClean/actions/runs/45888358426) passed the inert client, syntax and stderr checks at source `19b088d`. That version used text readers. A reader could consume a byte-order mark before the transport checked for diagnostics, allowing stderr containing only that prefix to appear empty.
+
+The shared client now reads both borrowed pipes as bytes. Only up to 64 ASCII bytes from stdout reach the marker parser. Any stderr byte invalidates the result. Oversized or non-ASCII stdout is discarded through EOF so the child can finish writing. A read fault invalidates the observation even after a complete marker. The process owner retains responsibility for exit and stream settlement.
+
+The portable tests use fragmented memory streams. The next Windows run should repeat the inert transport, syntax and stderr checks with this reader. Actual process start and wait faults, provider scope binding and submission remain unqualified. No scan is authorized by these checks.
