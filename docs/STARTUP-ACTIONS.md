@@ -49,3 +49,9 @@ Native fixtures should verify real inventory and selected type/byte previews, ma
 - [RegOpenCurrentUser profile behavior](https://learn.microsoft.com/windows/win32/api/winreg/nf-winreg-regopencurrentuser)
 
 Current official documentation research in [STARTUP-BINDING-RESEARCH.md](STARTUP-BINDING-RESEARCH.md) confirms that RegOpenKeyTransacted accepts an existing ordinary handle with a NULL/empty subkey. The missing OPEN_LINK option alone therefore does not establish that enlistment is impossible. Exact source/link/namespace race binding and durable recovery proof remain unresolved; no production mutation gate is weakened by that research.
+
+## Selected recovery record checks
+
+The recovery table shows creation time in UTC to help distinguish records for the same registration. Before displaying the list the app checks for duplicate or invalid IDs, invalid timestamps and unsupported text. Names, effects and recovery states reject malformed UTF-16, control and formatting characters, and line or paragraph separators. Valid supplementary letters remain supported.
+
+The preview carries the backup ID and creation time from the reread journal and matching backup. Both must match the selected row along with the exact source and name. Registration previews reject any recovery identity. Identifiers stay out of the display. Matching metadata cannot prove authorship, an unchanged underlying object or permission to restore. The hosted disposable registry fixture checks registration preview consistency only. Recovery identity mismatches are exercised in portable tests.

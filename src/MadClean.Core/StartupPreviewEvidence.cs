@@ -10,13 +10,34 @@ public static class StartupPreviewEvidence
 
     public static bool IsConsistent(CheckResult<StartupActionPreview>? result,
         StartupRegistrationReference? selectedReference, DateTimeOffset attemptedUtc, DateTimeOffset receivedUtc)
+        => Matches(result, selectedReference, attemptedUtc, receivedUtc, null);
+
+    public static bool IsValidBackup(StartupBackupSummary? entry, DateTimeOffset asOfUtc) =>
+        entry != null && StartupActionPolicy.IsValidReference(entry.Reference) &&
+        StartupActionPolicy.IsOpaqueId(entry.BackupId) && Guid.ParseExact(entry.BackupId, "N") != Guid.Empty &&
+        Utc(entry.CreatedUtc) && Utc(asOfUtc) && entry.CreatedUtc <= asOfUtc &&
+        StartupActionPolicy.IsDisplayText(entry.RecoveryState, MaximumDescriptionCharacters);
+
+    public static bool IsConsistentRestore(CheckResult<StartupActionPreview>? result,
+        StartupBackupSummary? selected, DateTimeOffset attemptedUtc, DateTimeOffset receivedUtc)
+    {
+        if (selected == null || !IsValidBackup(selected, attemptedUtc)) return false;
+        return Matches(result, selected.Reference, attemptedUtc, receivedUtc,
+            new(selected.BackupId, selected.CreatedUtc));
+    }
+
+    private static bool Matches(CheckResult<StartupActionPreview>? result,
+        StartupRegistrationReference? selectedReference, DateTimeOffset attemptedUtc, DateTimeOffset receivedUtc,
+        StartupRecoveryIdentity? recovery)
     {
         if (result == null || result.State != CheckState.Available || result.Items is not { Count: 1 } ||
             !StartupActionPolicy.IsValidReference(selectedReference) ||
             !Utc(attemptedUtc) || !Utc(receivedUtc) || receivedUtc < attemptedUtc || receivedUtc > DateTimeOffset.UtcNow)
             return false;
         var preview = result.Items[0];
-        return preview != null && StartupActionPolicy.IsValidReference(preview.Reference) &&
+        return preview != null && preview.Recovery == recovery &&
+            (preview.Recovery == null || Utc(preview.Recovery.CreatedUtc)) &&
+            StartupActionPolicy.IsValidReference(preview.Reference) &&
             preview.Reference.Source == selectedReference!.Source &&
             string.Equals(preview.Reference.ValueName, selectedReference.ValueName, StringComparison.Ordinal) &&
             StartupActionPolicy.IsOpaqueId(preview.Token) && Guid.ParseExact(preview.Token, "N") != Guid.Empty &&
@@ -27,7 +48,5 @@ public static class StartupPreviewEvidence
     }
 
     private static bool Utc(DateTimeOffset value) => value != default && value.Offset == TimeSpan.Zero;
-    private static bool Description(string? value) => !string.IsNullOrWhiteSpace(value) &&
-        value.Length <= MaximumDescriptionCharacters &&
-        !value.Any(character => char.IsControl(character) || char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.Format);
+    private static bool Description(string? value) => StartupActionPolicy.IsDisplayText(value, MaximumDescriptionCharacters);
 }

@@ -3,7 +3,11 @@ namespace MadClean.Core;
 public enum StartupRegistrationSource { CurrentUserRun, CurrentUserRunOnce }
 public sealed record StartupRegistrationReference(StartupRegistrationSource Source, string ValueName);
 public sealed record StartupActionPreview(string Token, StartupRegistrationReference Reference, DateTimeOffset ObservedUtc,
-    string ValueKind, int ByteCount, string ExactEffect, string Permissions, string RecoveryLimits);
+    string ValueKind, int ByteCount, string ExactEffect, string Permissions, string RecoveryLimits)
+{
+    public StartupRecoveryIdentity? Recovery { get; init; }
+}
+public sealed record StartupRecoveryIdentity(string BackupId, DateTimeOffset CreatedUtc);
 public sealed record StartupBackupSummary(string BackupId, StartupRegistrationReference Reference, DateTimeOffset CreatedUtc,
     string RecoveryState);
 public enum StartupActionOutcome

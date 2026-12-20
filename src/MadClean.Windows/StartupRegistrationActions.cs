@@ -78,7 +78,7 @@ public sealed class StartupRegistrationActions : IStartupRegistrationActions
         if (raw == null) return CheckResult<StartupActionPreview>.Empty(CheckState.Unavailable, "The selected registration is no longer present; refresh inventory.");
         token.ThrowIfCancellationRequested();
         return new(CheckState.Available, "Read-only preview verified the selected value's supported type and byte length. Execution is unavailable; no backup or registry change was made.",
-            [MakePreview(reference, raw.Kind, raw.Data.Length, false)]);
+            [MakePreview(reference, raw.Kind, raw.Data.Length, null)]);
     }
 
     private CheckResult<StartupBackupSummary> ListBackups(CancellationToken token)
@@ -123,7 +123,7 @@ public sealed class StartupRegistrationActions : IStartupRegistrationActions
         if (present != null) return CheckResult<StartupActionPreview>.Empty(CheckState.Unavailable, "An existing registration blocks restoration; it will never be overwritten.");
         token.ThrowIfCancellationRequested();
         return new(CheckState.Available, "Matching recovery structure verified; creator identity and real action commitment are unproven. Restoration remains unavailable.",
-            [MakePreview(payload.Reference, payload.Kind, payload.Data.Length, true)]);
+            [MakePreview(payload.Reference, payload.Kind, payload.Data.Length, new(payload.BackupId, payload.CreatedUtc))]);
     }
 
     private StartupActionPayload ReadRecovery(string id, string sid)
@@ -142,12 +142,13 @@ public sealed class StartupRegistrationActions : IStartupRegistrationActions
         finally { payload?.Dispose(); CryptographicOperations.ZeroMemory(cipher); }
     }
 
-    private static StartupActionPreview MakePreview(StartupRegistrationReference reference, uint kind, int bytes, bool restore) =>
+    private static StartupActionPreview MakePreview(StartupRegistrationReference reference, uint kind, int bytes, StartupRecoveryIdentity? recovery) =>
         new(Guid.NewGuid().ToString("N"), reference, DateTimeOffset.UtcNow, StartupActionPolicy.ValueKind(kind), bytes,
-            restore ? "Preview only: a future reviewed action would restore this registration only if absent; execution is unavailable."
+            recovery != null ? "Preview only: a future reviewed action would restore this registration only if absent; execution is unavailable."
                     : "Preview only: a future reviewed action would remove only this selected current-user registration; execution is unavailable.",
             "Current-user metadata read only; no elevation, command execution or registry writes.",
-            "No backup or recovery guarantee is created by a preview. RunOnce restoration may replay one-time work. Other startup sources, policy and running processes are unaffected; global disablement is not established.");
+            "No backup or recovery guarantee is created by a preview. RunOnce restoration may replay one-time work. Other startup sources, policy and running processes are unaffected; global disablement is not established.")
+        { Recovery = recovery };
 
     private Task<StartupActionResult> ApplyAsync(string previewToken, bool restore, CancellationToken token)
     {
