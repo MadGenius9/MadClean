@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "sourceRef": "refs/heads/recovery/validated-20261112",
-  "sourceCommit": "19b088d1185ed279243c17fd119ce0f43958669b",
-  "runId": "45888358426",
+  "sourceCommit": "3186dc8bb3dc08d9d54ddf6170484f1c756ed66e",
+  "runId": "50677288149",
   "runAttempt": 1,
   "buildResult": "success",
   "verificationResult": "failure",
@@ -11,24 +11,24 @@
     "localRepairReview": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "e572e40d38decca9e876cb2fba4d4b60ba1e3865347e1984b04ff2d8ad3987e7",
+      "originalReportSha256": "a867633c216f50fa2794aec13b4e3a3cd5142553e60c562f7f589925e9a48c58",
       "error": null
     },
     "localUpdateHistory": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "3ccec08c15f572cbd28ccc5d1e98f173f9517de814015f5af057f41be0d7978f",
+      "originalReportSha256": "bfc43fcaafe1899fb065b5f34d1e7e1dc045fe68149e0f3cb839c3125265c5eb",
       "error": null
     },
     "sdkJournalReference": {
       "present": true,
       "reportedState": "reference-only",
-      "originalReportSha256": "5946b179b8fb496493f77bcad29feae712ad355839324554d2d42434d4a0fdd9",
+      "originalReportSha256": "e265450badcc373971a8b4fabd8295f9f0d76121287643b76a7b7dbb77f848be",
       "error": null
     }
   },
   "passed": false,
-  "updatedUtc": "2026-11-26T20:11:10.640760+00:00",
+  "updatedUtc": "2026-12-20T20:48:01.902078+00:00",
   "scope": "Passive WPF/native report scope only: no servicing, installation, real startup changes or personal-PC actions. Separate optional inert MSI qualification is reported independently.",
   "reportPresent": true,
   "coreTestsPresent": true,

@@ -1,17 +1,17 @@
 {
   "scope": "Development portable tests on Windows; not production inventory or GUI/provider proof.",
   "counts": {
-    "total": 2781,
-    "executed": 2768,
-    "passed": 2768,
+    "total": 2792,
+    "executed": 2779,
+    "passed": 2779,
     "failed": 0,
     "notExecuted": 0
   },
   "failures": [],
   "counterAttributes": {
-    "total": 2781,
-    "executed": 2768,
-    "passed": 2768,
+    "total": 2792,
+    "executed": 2779,
+    "passed": 2779,
     "failed": 0,
     "error": 0,
     "timeout": 0,
@@ -27,9 +27,9 @@
     "pending": 0
   },
   "unrecognizedCounterAttributeCount": 0,
-  "resultRecordCount": 2781,
+  "resultRecordCount": 2792,
   "resultOutcomeTally": {
-    "Passed": 2768,
+    "Passed": 2779,
     "NotExecuted": 13
   },
   "accountingNote": "Counts reconciled against every result record. VSTest may leave the raw notExecuted counter zero; per-record NotExecuted means not executed, not necessarily an intentional skip or pass.",
