@@ -142,3 +142,9 @@ The follow-up sends the actual fixed request source to a trusted Windows PowerSh
 The shared client now reads both borrowed pipes as bytes. Only up to 64 ASCII bytes from stdout reach the marker parser. Any stderr byte invalidates the result. Oversized or non-ASCII stdout is discarded through EOF so the child can finish writing. A read fault invalidates the observation even after a complete marker. The process owner retains responsibility for exit and stream settlement.
 
 The portable tests use fragmented memory streams. The next Windows run should repeat the inert transport, syntax and stderr checks with this reader. Actual process start and wait faults, provider scope binding and submission remain unqualified. No scan is authorized by these checks.
+
+## Request ownership under client faults
+
+The fixed Windows client now shares its lifetime logic with portable fault tests. A normal false Start permits release. A thrown Start, failed exit wait or failed disposal keeps the caller pending. A shared process-lifetime task roots those pending continuations even if the original observer drops its task. Successful exit still requires settlement of both drains and the input writer before disposal. A settled pipe failure or an unreadable exit code supplies no request result.
+
+The local Release build passed with zero warnings and errors. The suite passed 2,791 tests with 13 skipped, including 12 passing controlled lifetime cases. These cases use managed stand-ins and launch no child. Actual Windows fault behavior, practical recovery from uncertain ownership and provider scope binding remain open. The production guard is unchanged.

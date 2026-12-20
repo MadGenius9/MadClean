@@ -55,51 +55,19 @@ internal static class DefenderRequestTransport
             DefenderScanSubmission.RequestReturnedWithoutCommandError;
     }
 
-    private sealed record SettledClient(ProcessResult Result, bool HasStandardError)
-    {
-        internal ProcessResult? AcceptedResult => HasStandardError ? null : Result;
-    }
+    private static Task<DefenderRequestLifetime.SettledClient?> RunAsync(
+        SystemToolTrustedLease host, string encodedSource, string input) =>
+        DefenderRequestLifetime.RunAsync(new Client(CreateStartInfo(host, encodedSource), input));
 
-    private static async Task<SettledClient?> RunAsync(SystemToolTrustedLease host, string encodedSource, string input)
+    private sealed class Client(ProcessStartInfo info, string input) : DefenderRequestLifetime.IClient
     {
-        var process = new Process { StartInfo = CreateStartInfo(host, encodedSource) };
-        bool settled = false;
-        Task<string?>? stdout = null, stderr = null;
-        Task<bool>? sent = null;
-        try
-        {
-            if (!process.Start())
-            {
-                settled = true;
-                return null;
-            }
-
-            stdout = DrainAsync(process, standardOutput: true);
-            stderr = DrainAsync(process, standardOutput: false);
-            sent = SendAsync(process, input);
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            await Task.WhenAll(stdout, stderr, sent).ConfigureAwait(false);
-            settled = true;
-            if (!sent.Result || stdout.Result is not { } marker || stderr.Result == null)
-                return null;
-            return new(new(process.ExitCode, marker), stderr.Result.Length != 0);
-        }
-        catch (Exception) { return null; }
-        finally
-        {
-            if (settled)
-                process.Dispose();
-            else
-            {
-                // Keep managed owners reachable across the pending await. No kill or caller
-                // cancellation can substitute for knowing the redirected client has settled.
-                await Task.Delay(Timeout.InfiniteTimeSpan, CancellationToken.None).ConfigureAwait(false);
-                GC.KeepAlive(process);
-                GC.KeepAlive(stdout);
-                GC.KeepAlive(stderr);
-                GC.KeepAlive(sent);
-            }
-        }
+        private readonly Process process = new() { StartInfo = info };
+        public bool Start() => process.Start();
+        public Task<string?> DrainAsync(bool standardOutput) => DefenderRequestTransport.DrainAsync(process, standardOutput);
+        public Task<bool> SendAsync() => DefenderRequestTransport.SendAsync(process, input);
+        public Task WaitForExitAsync() => process.WaitForExitAsync(CancellationToken.None);
+        public int ExitCode => process.ExitCode;
+        public void Dispose() => process.Dispose();
     }
 
     private static ProcessStartInfo CreateStartInfo(SystemToolTrustedLease lease, string encodedSource)

@@ -57,7 +57,7 @@ internal sealed class WindowsDefenderCustomScanClient : IDefenderCustomScanClien
                 if ((!startAttempted || settled) && TryRelease())
                     Interlocked.CompareExchange(ref active, null, this);
                 else
-                    await Task.Delay(Timeout.InfiniteTimeSpan, CancellationToken.None).ConfigureAwait(false);
+                    await DefenderRequestLifetime.RetainUntilShutdown.ConfigureAwait(false);
             }
         }
 
