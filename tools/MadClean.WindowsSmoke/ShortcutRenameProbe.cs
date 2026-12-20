@@ -186,9 +186,9 @@ internal static class ShortcutRenameProbe
                     string destinationLeaf = "moved-" + Guid.NewGuid().ToString("N") + ".lnk";
                     string destination = Path.Combine(vault, destinationLeaf); ownedFiles.Add(destination);
                     Check(); reason = "move-owned-link";
-                    MoveAndVerify(action, destinationDirectory, destinationLeaf, destination, prior, original); moved = true;
+                    MoveAndVerify(action, source, destinationDirectory, destinationLeaf, destination, prior, original); moved = true;
                     Check(); reason = "restore-owned-link";
-                    MoveAndVerify(action, sourceDirectory, Path.GetFileName(source), source, prior, original); restored = true;
+                    MoveAndVerify(action, destination, sourceDirectory, Path.GetFileName(source), source, prior, original); restored = true;
                     Check(); reason = "collision-owned-link";
                     RevalidateParents(); uncertain = true;
                     bool replaced = Rename(action, sourceDirectory, Path.GetFileName(collision), out int collisionError);
@@ -375,19 +375,36 @@ internal static class ShortcutRenameProbe
             return (id.Volume, id.Id, standard.NumberOfLinks);
         }
         private static bool Same((ulong Volume, Guid Id, uint Links) first, (ulong Volume, Guid Id, uint Links) second) => first == second;
-        private void MoveAndVerify(SafeFileHandle action, SafeFileHandle directory, string leaf, string expected,
+        private void MoveAndVerify(SafeFileHandle action, string from, SafeFileHandle directory, string leaf, string expected,
             (ulong Volume, Guid Id, uint Links) prior, byte[] original)
         {
-            RevalidateParents(); Check(); uncertain = true;
+            void RequireLocation(string path)
+            {
+                RevalidateParents();
+                if (FinalPath(action) != path || !Same(prior, Identity(action)) ||
+                    !original.AsSpan().SequenceEqual(ReadBytes(action, 1_048_576)) ||
+                    FinalPath(action) != path || !Same(prior, Identity(action)))
+                    throw new InvalidDataException();
+                RevalidateParents();
+            }
+
+            Check();
+            uncertain = true;
+            RequireLocation(from);
+            uncertain = false;
+            Check();
+            uncertain = true;
             if (!Rename(action, directory, leaf, out int renameError))
             {
-                if (Same(prior, Identity(action)) && original.AsSpan().SequenceEqual(ReadBytes(action, 1_048_576))) uncertain = false;
+                // A failed call alone does not prove which name still refers to the held object.
+                RequireLocation(from);
+                uncertain = false;
                 if (backend == ShortcutRenameProbeBackend.NativeNt) throw new NtRenameFailure();
                 throw new Win32Exception(renameError);
             }
             // Once dispatched, verify the actual outcome before honoring cancellation.
-            if (FinalPath(action) != expected || !Same(prior, Identity(action)) || !original.AsSpan().SequenceEqual(ReadBytes(action, 1_048_576))) throw new InvalidDataException();
-            RevalidateParents(); uncertain = false;
+            RequireLocation(expected);
+            uncertain = false;
             if (backend == ShortcutRenameProbeBackend.NativeNt) ntSuccessfulRenames++;
         }
         private bool Rename(SafeFileHandle sourceHandle, SafeFileHandle directory, string leaf, out int nativeError)

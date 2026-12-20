@@ -67,26 +67,40 @@ public sealed class WindowsInventory : IComputerInventory
         foreach (var folder in new[] { Environment.SpecialFolder.Startup, Environment.SpecialFolder.CommonStartup })
         {
             token.ThrowIfCancellationRequested();
-            var path = Environment.GetFolderPath(folder);
             try
             {
-                if (!Path.IsPathFullyQualified(path)) { failures++; continue; }
-                // Directory.Exists hides ACL errors by returning false; inspect under the explicit catch instead.
-                if ((File.GetAttributes(path) & FileAttributes.Directory) == 0) { failures++; continue; }
-                if (HasReparseAncestor(path)) { failures++; continue; }
-                foreach (var file in Directory.EnumerateFiles(path))
+                var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+                if (!StartupFolderPolicy.IsSupportedRoot(path)) { failures++; continue; }
+                var chain = SystemToolTrustNative.LockDirectoryChain(path);
+                try
                 {
+                    var staged = new List<StartupEntry>();
+                    int observed = 0;
+                    bool partial = false;
+                    foreach (var file in new DirectoryInfo(path).EnumerateFiles())
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (++observed > StartupActionPolicy.MaximumInventoryEntries) { partial = true; break; }
+                        if (!StartupFolderPolicy.CanDisplay(file.Name, file.Attributes)) { partial = true; continue; }
+                        staged.Add(new(file.Name, folder.ToString(), "Unknown",
+                            "Protected Startup folder item. Target and enabled state were not verified."));
+                    }
                     token.ThrowIfCancellationRequested();
-                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
-                    entries.Add(new(Path.GetFileName(file), folder.ToString(), "Unknown", "Startup folder item; shortcut target and enabled state not verified."));
+                    SystemToolTrustNative.RecheckDirectoryChain(path, chain);
+                    if (partial) failures++;
+                    entries.AddRange(staged);
+                }
+                finally
+                {
+                    for (int index = chain.Count - 1; index >= 0; index--) chain[index].Dispose();
                 }
             }
-            catch (DirectoryNotFoundException) { /* A genuine absent Startup folder has no entries. */ }
-            catch (FileNotFoundException) { /* Folder vanished before enumeration. */ }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { failures++; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException
+                or Win32Exception or SystemToolTrustFailure or InvalidDataException or ArgumentException or NotSupportedException)
+            { failures++; }
         }
         return new CheckResult<StartupEntry>(failures > 0 ? CheckState.Partial : CheckState.Available,
-            $"Run/RunOnce (shared HKCU and both HKLM views) and Startup folders. Publishers unknown without verified targets. Scheduled tasks, services and packaged startup tasks are outside this inventory. {failures} sources inaccessible.", entries);
+            $"Run/RunOnce (shared HKCU and both HKLM views) and Startup folders. Publishers unknown without verified targets. Scheduled tasks, services and packaged startup tasks are outside this inventory. {failures} sources incomplete or inaccessible.", entries);
     }, token);
 
     public Task<CheckResult<DefenderInfo>> DefenderAsync(CancellationToken token) => QueryAsync(async () =>
@@ -164,13 +178,6 @@ public sealed class WindowsInventory : IComputerInventory
         // The scanner records the invalid scope as an issue; never fall back to CWD/Temp.
         return new(category, Path.IsPathFullyQualified(root) ? Path.Combine(root, "Temp") : string.Empty);
     }
-    private static bool HasReparseAncestor(string path)
-    {
-        for (DirectoryInfo? directory = new(path); directory != null; directory = directory.Parent)
-            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) return true;
-        return false;
-    }
-
     private const string DefenderScript = """
         $env:PSModulePath = [System.IO.Path]::Combine($PSHOME, 'Modules')
         $ErrorActionPreference = 'Stop'
