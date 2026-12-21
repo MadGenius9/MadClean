@@ -1,12 +1,12 @@
 {
   "formatVersion": 8,
-  "sourceCommit": "e2d0f861ce463f6df9590aecd24c2e5f12a156db",
-  "runId": "50688901289",
+  "sourceCommit": "f66d71d6c0620c070f5c5e11717630578bdac3d8",
+  "runId": "50805094007",
   "runAttempt": 1,
-  "startedUtc": "2026-12-20T22:41:39.0606563+00:00",
-  "completedUtc": "2026-12-20T22:42:01.9191709+00:00",
+  "startedUtc": "2026-12-21T12:58:51.3427015+00:00",
+  "completedUtc": "2026-12-21T12:59:06.9698463+00:00",
   "passed": false,
-  "state": "inconclusive",
+  "state": "failed",
   "checks": [
     {
       "name": "ui-wide-size",
@@ -221,7 +221,7 @@
     {
       "name": "diagnostics-metadata-contract",
       "state": "passed",
-      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=19; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
+      "detail": "A real local metadata query returned state Available, 10 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=23; repeatedGroupCount=6. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
     },
     {
       "name": "storage-inspection-evidence-contract",
@@ -321,7 +321,7 @@
     {
       "name": "device-driver-properties-contract",
       "state": "passed",
-      "detail": "SourceState=Partial; observedRows=66; nameAvailable=18; descriptionAvailable=63; providerAvailable=63; installedVersionAvailable=63; driverDateAvailable=63; hardwareIdListAvailable=62; compatibleIdListAvailable=39; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
+      "detail": "SourceState=Partial; observedRows=66; nameAvailable=17; descriptionAvailable=63; providerAvailable=63; installedVersionAvailable=63; driverDateAvailable=63; hardwareIdListAvailable=62; compatibleIdListAvailable=40; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
     },
     {
       "name": "startup-fixture-inventory",
@@ -450,63 +450,58 @@
     },
     {
       "name": "shortcut-rename-cpp-control",
-      "state": "inconclusive",
-      "detail": "state=Unavailable; backend=CppWin32; controlApiCalls=1; move=False; restore=False; collisionRefused=False; identityPreserved=False; bytesPreserved=False; targetUnchanged=False; attributeAnchorHandoff=True; teardown=True; pendingWorker=False; reason=move-owned-link; nativeCode=0x00000057; bufferBytes=108; nameBytes=84; rootValid=true; sameVolume=true; fileSystem=Ntfs. The narrow owned handle-rename sequence was not fully established; no fallback or production readiness inferred."
+      "state": "failed",
+      "detail": "state=Failed; backend=CppWin32; controlApiCalls=0; move=False; restore=False; collisionRefused=False; identityPreserved=False; bytesPreserved=False; targetUnchanged=False; attributeAnchorHandoff=False; teardown=False; pendingWorker=False; reason=cpp-control-load; nativeCode=none; bufferBytes=unknown; nameBytes=unknown; rootValid=unknown; sameVolume=unknown; fileSystem=Unknown. Owned fixture observations contradicted a native invariant; no production shortcut-action proof."
     },
     {
       "name": "shortcut-rename-nt-control",
-      "state": "passed",
-      "detail": "state=Partial; backend=NativeNt; guardProfile=Baseline; ntCalls=3; successfulRenames=2; immediateNtStatus=0xC0000035; completionNtStatus=none; completionObserved=False; pendingObserved=False; terminalObserved=True; collisionNtStatus=0xC0000035; setupWin32Error=none; move=True; restore=True; collisionRefused=True; identity=True; bytes=True; targetUnchanged=True; anchorHandoff=True; teardown=True; pendingWorker=False; reason=owned-primitives-observed-mapping-unverified. Only this separate marked development shortcut moved/restored without overwrite. Independent backend/profile; no retry/fallback or promotion of other checks. No personal shortcut/target or production gate changed; not deletion, recovery or action authorization."
+      "state": "inconclusive",
+      "detail": "Prior probe ownership/teardown uncertain; no separate NT control started and the entire marked tree is retained."
     },
     {
       "name": "shortcut-rename-source-guard",
       "state": "inconclusive",
-      "detail": "state=Unavailable; backend=NativeNt; guardProfile=SourceParentShareRead; ntCalls=2; successfulRenames=1; immediateNtStatus=0xC0000043; completionNtStatus=none; completionObserved=False; pendingObserved=False; terminalObserved=True; collisionNtStatus=none; setupWin32Error=none; move=True; restore=False; collisionRefused=False; identity=False; bytes=False; targetUnchanged=False; anchorHandoff=True; teardown=True; pendingWorker=False; reason=restore-owned-link. The narrow owned handle-rename sequence was not fully established; no fallback or production readiness inferred."
+      "detail": "A prior owned probe did not confirm safe teardown; no new guard experiment started and the entire ownership tree is retained."
     },
     {
       "name": "shortcut-rename-destination-guard",
       "state": "inconclusive",
-      "detail": "state=Unavailable; backend=NativeNt; guardProfile=DestinationParentShareRead; ntCalls=1; successfulRenames=0; immediateNtStatus=0xC0000043; completionNtStatus=none; completionObserved=False; pendingObserved=False; terminalObserved=True; collisionNtStatus=none; setupWin32Error=none; move=False; restore=False; collisionRefused=False; identity=False; bytes=False; targetUnchanged=False; anchorHandoff=True; teardown=True; pendingWorker=False; reason=move-owned-link. The narrow owned handle-rename sequence was not fully established; no fallback or production readiness inferred."
+      "detail": "A prior owned probe did not confirm safe teardown; no new guard experiment started and the entire ownership tree is retained."
     },
     {
       "name": "shortcut-rename-ancestor-guard",
-      "state": "passed",
-      "detail": "state=Partial; backend=NativeNt; guardProfile=FixtureAncestorShareRead; ntCalls=3; successfulRenames=2; immediateNtStatus=0xC0000035; completionNtStatus=none; completionObserved=False; pendingObserved=False; terminalObserved=True; collisionNtStatus=0xC0000035; setupWin32Error=none; move=True; restore=True; collisionRefused=True; identity=True; bytes=True; targetUnchanged=True; anchorHandoff=True; teardown=True; pendingWorker=False; reason=owned-primitives-observed-mapping-unverified. Only this separate marked development shortcut moved/restored without overwrite. Independent backend/profile; no retry/fallback or promotion of other checks. No personal shortcut/target or production gate changed; not deletion, recovery or action authorization."
+      "state": "inconclusive",
+      "detail": "A prior owned probe did not confirm safe teardown; no new guard experiment started and the entire ownership tree is retained."
     },
     {
       "name": "shortcut-rename-win32-absolute-control",
-      "state": "passed",
-      "detail": "state=Partial; backend=ManagedWin32AbsoluteControl; calls=3; move=True; restore=True; collisionRefused=True; identity=True; bytes=True; targetUnchanged=True; anchorHandoff=True; teardown=True; pendingWorker=False; nativeCode=0x000000B7; reason=owned-primitives-observed-mapping-unverified; bufferBytes=414; nameBytes=390; rootValid=not-applicable; nullRoot=true; absoluteName=true; heldParent=true; sameVolume=true; fileSystem=Ntfs. Owned-only independent control; no production permission or cause inferred."
+      "state": "inconclusive",
+      "detail": "Prior probe ownership/teardown uncertain; no independent absolute-name control started and the marked tree is retained."
     },
     {
       "name": "shortcut-directory-sharing-observation",
-      "state": "passed",
-      "detail": "controlRename=True; controlWrite=True; controlAttributes=True; guardedRenameRefused=True; guardedRenameCode=32; guardedWriteRefused=True; guardedWriteCode=32; preopenedWriterGuardRefused=True; preopenedWriterGuardCode=32; preopenedMetadataCoexisted=True; newMetadataCoexisted=True; ownedRestorationConfirmed=True. Metadata-only Hidden modification remained possible with the share-read guard. This is an owned sharing observation, not namespace/reparse protection, inactivity, privacy, recovery or action readiness proof."
+      "state": "inconclusive",
+      "detail": "A previous probe has uncertain ownership; no directory-sharing fixture started and the marked tree is retained."
     },
     {
       "name": "startup-transaction-handle-probe",
-      "state": "passed",
-      "detail": "Isolated transaction state=Passed; rollbackObserved=True; commitObserved=True; teardownCompleted=True; pendingWorker=False; stage=rollback-and-commit-observed; nativeCode=none. Two sequential inert DWORD transactions verified handle-based enlistment rollback and commit only inside an ownership-marked development HKCU subtree. No actual startup registrations, SIDs, links, rename/concurrency cases, DPAPI recovery or production action gate exercised; durability and safe startup mutations remain unverified."
+      "state": "inconclusive",
+      "detail": "The prior owned shortcut probe did not establish safe teardown; no transaction probe started and the ownership tree is retained."
     },
     {
       "name": "startup-transaction-interference-probe",
-      "state": "passed",
-      "detail": "Isolated interference state=Passed; ordinaryWriteSucceeded=True; abortObserved=True; baselinePreserved=True; observedBeforeTimeout=True; teardownCompleted=True; pendingWorker=False; stage=abort-observed-after-ordinary-write; nativeCode=none. An abort was observed after one ordinary same-anchor inert DWORD write, before cleanup rollback and before the configured timeout boundary. This is a narrow owned sequence, not proof the write caused the abort, ABA prevention, rename/link/concurrency coverage, journal recovery, durability or safe production startup actions. No real startup registration or production gate changed."
-    },
-    {
-      "name": "startup-transaction-namespace-observation",
-      "state": "passed",
-      "detail": "state=Recorded; stage=four-owned-sequences-recorded-not-binding-proof; native=~; pending=False; teardown=True. SourceRenameSourceOnly/Recorded/owned-first-outcome-recorded-not-binding-proof:n=~,r=00000000,c=~,w=~,o=3,f=111111 | AncestorRenameSourceOnly/Recorded/owned-first-outcome-recorded-not-binding-proof:n=~,r=00000000,c=~,w=~,o=1,f=110111 | AncestorRenameAll/Recorded/owned-first-outcome-recorded-not-binding-proof:n=~,r=00000000,c=~,w=~,o=1,f=110111 | SourceReplacementAll/Recorded/owned-first-outcome-recorded-not-binding-proof:n=~,r=00000000,c=00000000,w=00000000,o=3,f=111111 n/r/c/w=native/rename/create/write; o=first outcome(1 Undetermined,3 Aborted); f=early/interference/abort/terminal/baseline/teardown. Four owned inert sequences only; no commits, key-identity/link/isolation or startup-action readiness proof."
+      "state": "inconclusive",
+      "detail": "The prior owned shortcut probe did not establish safe teardown; no interference probe started and the ownership tree is retained."
     },
     {
       "name": "fixture-teardown",
-      "state": "passed",
-      "detail": "stage=OwnedTreeRemoved; encountered=130; inspected=130; limit=512. Only the complete validated owned development tree was removed; no application or personal-file cleanup action was exercised."
+      "state": "inconclusive",
+      "detail": "An isolated native probe is pending or did not establish teardown. The entire owned fixture tree and ownership marker were retained; no filesystem deletion or broader cleanup was attempted."
     },
     {
       "name": "published-executable-startup",
-      "state": "passed",
-      "detail": "state=Observed; descriptor=True; lease=True; started=True; ownWindow=True; runtime=True/StaticSingleFileHost/observed; runtimeError=?; modules=57/yes/yes; fxr=no; policy=no; clr=no; jit=no; wpf=yes; apphost=yes; staticProfile=yes/Observed-Observed; overview=True/True/observed; overviewError=?; close=True; exited=yes; exit=0; cleanup=True; stage=published-neutral-startup-observed; nativeError=?. Own process only; no inventory actions, captures or distribution upload."
+      "state": "inconclusive",
+      "detail": "Earlier validation failed or native tree teardown is uncertain; no published executable was started."
     },
     {
       "name": "update-discovery-provider-contract",
@@ -516,7 +511,7 @@
     {
       "name": "winget-query-observation-contract",
       "state": "passed",
-      "detail": "outcome=ParsedOutput; processResultReturned=True; exitCode=0; stdoutHasNonWhitespace=True; parserIssue=HeaderNotRecognized; sourceState=Unknown. Same single fixed WinGet list call only. Header/layout rejection does not establish localization, source agreements, network failure or another cause. Stdout observations say nothing about stderr; absent process result does not prove no process started. No raw output, names, identifiers, versions, messages or source labels exported; diagnostic compatibility is not source success or an up-to-date verdict."
+      "detail": "outcome=ParsedOutput; processResultReturned=True; exitCode=0; stdoutHasNonWhitespace=True; parserIssue=IncompleteFields; sourceState=Unknown. Same single fixed WinGet list call only. Header/layout rejection does not establish localization, source agreements, network failure or another cause. Stdout observations say nothing about stderr; absent process result does not prove no process started. No raw output, names, identifiers, versions, messages or source labels exported; diagnostic compatibility is not source success or an up-to-date verdict."
     },
     {
       "name": "structured-winget-discovery-contract",
