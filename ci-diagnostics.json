@@ -11,13 +11,13 @@
       "label": "restore",
       "exitCode": 0,
       "truncated": false,
-      "excerpt": "  Determining projects to restore...\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Core\\MadClean.Core.csproj (in 99 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows\\MadClean.Windows.csproj (in 107 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows.WinGet\\MadClean.Windows.WinGet.csproj (in 370 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.App\\MadClean.App.csproj (in 530 ms).\n  Restored D:\\a\\MadClean\\MadClean\\tools\\MadClean.WindowsSmoke\\MadClean.WindowsSmoke.csproj (in 530 ms).\n  Restored D:\\a\\MadClean\\MadClean\\tests\\MadClean.Tests\\MadClean.Tests.csproj (in 374 ms)."
+      "excerpt": "  Determining projects to restore...\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Core\\MadClean.Core.csproj (in 169 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows\\MadClean.Windows.csproj (in 173 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows.WinGet\\MadClean.Windows.WinGet.csproj (in 469 ms).\n  Restored D:\\a\\MadClean\\MadClean\\src\\MadClean.App\\MadClean.App.csproj (in 725 ms).\n  Restored D:\\a\\MadClean\\MadClean\\tools\\MadClean.WindowsSmoke\\MadClean.WindowsSmoke.csproj (in 725 ms).\n  Restored D:\\a\\MadClean\\MadClean\\tests\\MadClean.Tests\\MadClean.Tests.csproj (in 482 ms)."
     },
     {
       "label": "build",
       "exitCode": 0,
       "truncated": true,
-      "excerpt": "  0 IID calculations/fetches patched\n  MadClean.Windows.WinGet -> D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows.WinGet\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.Windows.WinGet.dll\n  MadClean.App -> D:\\a\\MadClean\\MadClean\\src\\MadClean.App\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.dll\n  MadClean.WindowsSmoke -> D:\\a\\MadClean\\MadClean\\tools\\MadClean.WindowsSmoke\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.WindowsSmoke.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:19.53"
+      "excerpt": "  0 IID calculations/fetches patched\n  MadClean.Windows.WinGet -> D:\\a\\MadClean\\MadClean\\src\\MadClean.Windows.WinGet\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.Windows.WinGet.dll\n  MadClean.App -> D:\\a\\MadClean\\MadClean\\src\\MadClean.App\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.dll\n  MadClean.WindowsSmoke -> D:\\a\\MadClean\\MadClean\\tools\\MadClean.WindowsSmoke\\bin\\Release\\net10.0-windows10.0.22000.0\\MadClean.WindowsSmoke.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:29.07"
     },
     {
       "label": "publisher-tests",
@@ -29,7 +29,7 @@
       "label": "core-tests",
       "exitCode": 0,
       "truncated": true,
-      "excerpt": "[xUnit.net 00:00:04.01]     MadClean.Tests.DiskUsageTests.InaccessibleDirectoryDoesNotHideReadableSiblingTotals [SKIP]\n[xUnit.net 00:00:04.03]     MadClean.Tests.DiskUsageTests.RepeatedExclusionsCannotGrowTheIssueListWithoutBound [SKIP]\n  Skipped MadClean.Tests.DiskUsageTests.ReparseAncestorInSelectedPathIsRejectedBeforeEnumeration [1 ms]\n  Skipped MadClean.Tests.DiskUsageTests.InaccessibleDirectoryDoesNotHideReadableSiblingTotals [1 ms]\n  Skipped MadClean.Tests.DiskUsageTests.RepeatedExclusionsCannotGrowTheIssueListWithoutBound [1 ms]\n[xUnit.net 00:00:04.03]     MadClean.Tests.DiskUsageTests.UnreadableContentsDoNotNeedToBeOpenedToCollectLogicalLength [SKIP]\n  Skipped MadClean.Tests.DiskUsageTests.UnreadableContentsDoNotNeedToBeOpenedToCollectLogicalLength [1 ms]\nResults File: D:\\a\\MadClean\\MadClean\\artifacts\\test-results\\core-windows.trx\n\nPassed!  - Failed:     0, Passed:  2834, Skipped:    13, Total:  2847, Duration: 4 s - MadClean.Tests.dll (net10.0)"
+      "excerpt": "  Skipped MadClean.Tests.DiskUsageTests.ReparseAncestorInSelectedPathIsRejectedBeforeEnumeration [1 ms]\n[xUnit.net 00:00:04.62]     MadClean.Tests.DiskUsageTests.InaccessibleDirectoryDoesNotHideReadableSiblingTotals [SKIP]\n[xUnit.net 00:00:04.67]     MadClean.Tests.DiskUsageTests.RepeatedExclusionsCannotGrowTheIssueListWithoutBound [SKIP]\n[xUnit.net 00:00:04.67]     MadClean.Tests.DiskUsageTests.UnreadableContentsDoNotNeedToBeOpenedToCollectLogicalLength [SKIP]\n  Skipped MadClean.Tests.DiskUsageTests.InaccessibleDirectoryDoesNotHideReadableSiblingTotals [1 ms]\n  Skipped MadClean.Tests.DiskUsageTests.RepeatedExclusionsCannotGrowTheIssueListWithoutBound [1 ms]\n  Skipped MadClean.Tests.DiskUsageTests.UnreadableContentsDoNotNeedToBeOpenedToCollectLogicalLength [1 ms]\nResults File: D:\\a\\MadClean\\MadClean\\artifacts\\test-results\\core-windows.trx\n\nPassed!  - Failed:     0, Passed:  2844, Skipped:    13, Total:  2857, Duration: 4 s - MadClean.Tests.dll (net10.0)"
     }
   ]
 }

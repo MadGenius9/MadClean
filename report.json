@@ -1,10 +1,10 @@
 {
   "formatVersion": 8,
-  "sourceCommit": "f66d71d6c0620c070f5c5e11717630578bdac3d8",
-  "runId": "50805094007",
+  "sourceCommit": "04b3d4f709a5c70df67d2ad820fd7e627009c0fa",
+  "runId": "50805734947",
   "runAttempt": 1,
-  "startedUtc": "2026-12-21T12:58:51.3427015+00:00",
-  "completedUtc": "2026-12-21T12:59:06.9698463+00:00",
+  "startedUtc": "2026-12-21T13:05:27.3714232+00:00",
+  "completedUtc": "2026-12-21T13:05:47.0605161+00:00",
   "passed": false,
   "state": "failed",
   "checks": [
@@ -149,6 +149,11 @@
       "detail": "Two directory opens agreed on the owned folder chain. Its marker file and a missing child were refused. No contents read or scan requested."
     },
     {
+      "name": "defender-folder-continuity",
+      "state": "passed",
+      "detail": "The checked draft reviewed the owned marker and child directory. A separate draft of the same path did not inherit the observation."
+    },
+    {
       "name": "cleanup-file-evidence-fixture",
       "state": "passed",
       "detail": "source=OwnedDevelopmentFixture; genuineCoreInventory=true; fullFileAndRootIdentitiesAndStampsMatched=true; historicalMetadataMatched=true; unnamedOnlyStreamScopeVerified=true; alternateStreamPartialBlocked=true; sameHandleStreamQueryCount=2; changedSizeObserved=true; freshExclusionBlocked=true; currentHardlinkBlocked=true; writerObservationState=Available; activeUse=Unknown; preCancel=true; createdReparseCount=1; reparseBlocked=True; ownedBytesUnchangedExceptExplicitFixtureSizeChange=true; cleanupConfirmed=true; CanDelete=false. Uncreated reparse cases remain unverified. No production Temp inspection, content read by provider, deletion, inactivity, historical identity continuity or reclaimed-space claim."
@@ -221,7 +226,7 @@
     {
       "name": "diagnostics-metadata-contract",
       "state": "passed",
-      "detail": "A real local metadata query returned state Available, 10 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=23; repeatedGroupCount=6. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
+      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=19; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
     },
     {
       "name": "storage-inspection-evidence-contract",
@@ -321,7 +326,7 @@
     {
       "name": "device-driver-properties-contract",
       "state": "passed",
-      "detail": "SourceState=Partial; observedRows=66; nameAvailable=17; descriptionAvailable=63; providerAvailable=63; installedVersionAvailable=63; driverDateAvailable=63; hardwareIdListAvailable=62; compatibleIdListAvailable=40; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
+      "detail": "SourceState=Partial; observedRows=66; nameAvailable=18; descriptionAvailable=63; providerAvailable=63; installedVersionAvailable=63; driverDateAvailable=63; hardwareIdListAvailable=62; compatibleIdListAvailable=39; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
     },
     {
       "name": "startup-fixture-inventory",
@@ -511,7 +516,7 @@
     {
       "name": "winget-query-observation-contract",
       "state": "passed",
-      "detail": "outcome=ParsedOutput; processResultReturned=True; exitCode=0; stdoutHasNonWhitespace=True; parserIssue=IncompleteFields; sourceState=Unknown. Same single fixed WinGet list call only. Header/layout rejection does not establish localization, source agreements, network failure or another cause. Stdout observations say nothing about stderr; absent process result does not prove no process started. No raw output, names, identifiers, versions, messages or source labels exported; diagnostic compatibility is not source success or an up-to-date verdict."
+      "detail": "outcome=ParsedOutput; processResultReturned=True; exitCode=0; stdoutHasNonWhitespace=True; parserIssue=HeaderNotRecognized; sourceState=Unknown. Same single fixed WinGet list call only. Header/layout rejection does not establish localization, source agreements, network failure or another cause. Stdout observations say nothing about stderr; absent process result does not prove no process started. No raw output, names, identifiers, versions, messages or source labels exported; diagnostic compatibility is not source success or an up-to-date verdict."
     },
     {
       "name": "structured-winget-discovery-contract",
