@@ -302,7 +302,11 @@ internal static class ShortcutRenameProbe
             var handle = Open(path, ReadAttributes | Traverse, 3, directory: true);
             parents.Add((path, handle));
             var identity = DirectoryIdentity(handle);
-            directoryIds.Add(path, (identity.Volume, identity.Id));
+            // The control DLL and fixture have common ancestors. Retain both leases
+            // and compare with the first observation without replacing it.
+            if (!directoryIds.TryAdd(path, (identity.Volume, identity.Id)) &&
+                directoryIds[path] != (identity.Volume, identity.Id))
+                throw new InvalidDataException();
         }
         private void StrengthenSelectedParent()
         {
