@@ -24,8 +24,10 @@
         <WrapPanel Margin="0,10">
             <Button Content="Choose folder to review" Command="{Binding ReviewDefenderCustomScanCommand}"/>
             <Button Margin="10,0,0,0" Content="Check folder scope" Command="{Binding CheckDefenderCustomScanFolderCommand}"/>
+            <Button Margin="10,0,0,0" Content="Review descendants" Command="{Binding ReviewDefenderDescendantsCommand}"/>
             <Button Margin="10,0,0,0" Content="Clear selection" Command="{Binding ClearDefenderCustomScanCommand}"/>
         </WrapPanel>
+        <TextBlock Text="Check the folder first. Review descendants checks metadata for up to 256 entries and eight levels of subfolders. It stops at redirected or unsupported items and reads no file contents." Style="{StaticResource Caption}" Margin="0,0,0,8"/>
         <TextBox Text="{Binding DefenderCustomScanFolder, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                  AutomationProperties.Name="Selected Defender custom scan folder"/>
         <TextBlock Text="{Binding DefenderCustomScanStatus}" Style="{StaticResource Caption}" Margin="0,8"/>

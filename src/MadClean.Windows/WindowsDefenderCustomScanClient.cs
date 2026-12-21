@@ -41,7 +41,7 @@ internal sealed class WindowsDefenderCustomScanClient : IDefenderCustomScanClien
                 SystemToolTrustNative.ValidateFinalPath(manifest, manifestPath);
 
                 targetDirectories = SystemToolTrustNative.LockDirectoryChain(draft.Folder);
-                WindowsDefenderScanScope.VerifyHeldFolder(draft, targetDirectories, CancellationToken.None);
+                WindowsDefenderScanScope.VerifyHeldFolder(draft, targetDirectories, CancellationToken.None, requirePrevious: true);
                 startAttempted = true;
                 var result = await DefenderRequestTransport.SubmitAsync(host, draft).ConfigureAwait(false);
                 settled = true;

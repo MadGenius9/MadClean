@@ -53,4 +53,47 @@ public sealed class DefenderDirectoryIdentityTests
         })
             Assert.False(DefenderDirectoryIdentity.MatchesChain(invalid, invalid));
     }
+
+    [Fact]
+    public void FirstReviewRequiresAnExplicitCheckAndRetainsAnIndependentCopy()
+    {
+        var selection = new DefenderFolderContinuity();
+        DefenderDirectoryIdentity[] ids = [Root, Folder];
+        Assert.False(selection.Observe(ids, requirePrevious: true));
+        Assert.True(selection.Observe(ids, requirePrevious: false));
+        ids[1] = Parent;
+        Assert.True(selection.Observe([Root, Folder], requirePrevious: true));
+        Assert.False(selection.Observe(ids, requirePrevious: true));
+        Assert.False(selection.Observe([Root, Folder], requirePrevious: false));
+    }
+
+    [Fact]
+    public void ADisagreementWithinOneCheckInvalidatesEarlierEvidence()
+    {
+        var selection = new DefenderFolderContinuity();
+        Assert.True(selection.Observe([Root, Folder], false));
+        selection.Invalidate();
+        Assert.False(selection.Observe([Root, Folder], true));
+        Assert.False(selection.Observe([Root, Folder], false));
+    }
+
+    [Theory]
+    [InlineData(FileAttributes.ReparsePoint)]
+    [InlineData(FileAttributes.Directory | FileAttributes.ReparsePoint)]
+    [InlineData(FileAttributes.Offline)]
+    [InlineData(FileAttributes.Encrypted)]
+    [InlineData(FileAttributes.Device)]
+    [InlineData((FileAttributes)0x40000)]
+    [InlineData((FileAttributes)0x400000)]
+    public void UnsupportedDescendantsStopReview(FileAttributes attributes) =>
+        Assert.False(DefenderDescendantPolicy.CanReview(attributes, 0));
+
+    [Fact]
+    public void DepthLimitStopsBeforeOpeningAnotherSubfolder()
+    {
+        Assert.True(DefenderDescendantPolicy.CanReview(FileAttributes.Directory, 7));
+        Assert.False(DefenderDescendantPolicy.CanReview(FileAttributes.Directory, 8));
+        Assert.True(DefenderDescendantPolicy.CanReview(FileAttributes.Normal, 8));
+        Assert.False(DefenderDescendantPolicy.CanReview(FileAttributes.Normal, 9));
+    }
 }

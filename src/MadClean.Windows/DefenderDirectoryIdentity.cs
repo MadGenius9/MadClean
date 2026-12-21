@@ -16,3 +16,40 @@ internal readonly record struct DefenderDirectoryIdentity(ulong Volume, Guid Id)
         return true;
     }
 }
+
+// One instance per exact selection. An observed replacement cannot silently become the new baseline.
+internal sealed class DefenderFolderContinuity
+{
+    private DefenderDirectoryIdentity[]? baseline;
+    private bool changed;
+    private readonly object sync = new();
+
+    internal void Invalidate()
+    {
+        lock (sync) changed = true;
+    }
+
+    internal bool Observe(DefenderDirectoryIdentity[] current, bool requirePrevious)
+    {
+        lock (sync)
+        {
+            if (changed || (requirePrevious && baseline == null)) return false;
+            if (!DefenderDirectoryIdentity.MatchesChain(baseline ?? current, current))
+            {
+                changed = true;
+                return false;
+            }
+            baseline ??= current.ToArray();
+            return true;
+        }
+    }
+}
+
+internal static class DefenderDescendantPolicy
+{
+    internal static bool CanReview(FileAttributes attributes, int depth) =>
+        depth is >= 0 and <= 8 &&
+        (attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline | FileAttributes.Encrypted |
+            FileAttributes.Device | (FileAttributes)0x40000 | (FileAttributes)0x400000)) == 0 &&
+        (depth < 8 || (attributes & FileAttributes.Directory) == 0);
+}
