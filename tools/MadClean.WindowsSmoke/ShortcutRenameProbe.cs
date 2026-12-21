@@ -17,6 +17,7 @@ internal sealed record ShortcutRenameProbeResult(CheckState State, bool MoveObse
 {
     internal ShortcutRenameProbeBackend Backend { get; init; }
     internal ShortcutRenameGuardProfile GuardProfile { get; init; }
+    internal bool JournalVerified { get; init; }
     internal int ControlApiCalls { get; init; }
     internal int? ScalarDiagBufferBytes { get; init; }
     internal int? ScalarDiagNameBytes { get; init; }
@@ -116,6 +117,8 @@ internal static class ShortcutRenameProbe
         private readonly HashSet<string> ownedFiles = new(StringComparer.OrdinalIgnoreCase);
         private string root = "", child = "", vault = "", source = "", collision = "", target = "", mapped = "";
         private string reason = "initializing";
+        private readonly Dictionary<string, (ulong Volume, Guid Id)> directoryIds = new(StringComparer.Ordinal);
+        private bool journalPending, journalVerified;
         private bool created, uncertain, teardown, com;
         private bool moved, restored, collisionRefused, identity, bytes, targetUnchanged, anchorHandoff;
         private bool? exclusiveMapping, mappedWrite;
@@ -185,10 +188,21 @@ internal static class ShortcutRenameProbe
                     var sourceDirectory = parents.Single(item => item.Path == child).Handle;
                     string destinationLeaf = "moved-" + Guid.NewGuid().ToString("N") + ".lnk";
                     string destination = Path.Combine(vault, destinationLeaf); ownedFiles.Add(destination);
-                    Check(); reason = "move-owned-link";
-                    MoveAndVerify(action, source, destinationDirectory, destinationLeaf, destination, prior, original); moved = true;
-                    Check(); reason = "restore-owned-link";
-                    MoveAndVerify(action, destination, sourceDirectory, Path.GetFileName(source), source, prior, original); restored = true;
+                    void Move()
+                    {
+                        Check(); reason = "move-owned-link";
+                        MoveAndVerify(action, source, destinationDirectory, destinationLeaf, destination, prior, original);
+                        moved = true;
+                    }
+                    void Restore()
+                    {
+                        Check(); reason = "restore-owned-link";
+                        MoveAndVerify(action, destination, sourceDirectory, Path.GetFileName(source), source, prior, original);
+                        restored = true;
+                    }
+                    if (backend == ShortcutRenameProbeBackend.NativeNt && profile == ShortcutRenameGuardProfile.Baseline)
+                        JournalCycle(prior, Move, Restore);
+                    else { Move(); Restore(); }
                     Check(); reason = "collision-owned-link";
                     RevalidateParents(); uncertain = true;
                     bool replaced = Rename(action, sourceDirectory, Path.GetFileName(collision), out int collisionError);
@@ -232,7 +246,7 @@ internal static class ShortcutRenameProbe
                 if (com) CoUninitialize();
                 // This deletes only this worker's disposable fixtures, after all operation
                 // handles/views/COM objects close. A user-facing action never calls here.
-                if (created && !uncertain)
+                if (created && !uncertain && !journalPending)
                 {
                     try
                     {
@@ -254,7 +268,7 @@ internal static class ShortcutRenameProbe
             exclusiveMapping, mappedWrite, teardown, nativeError,
             (state is CheckState.Available or CheckState.Partial) && !teardown ? "owned-tree-teardown-unverified" : reason)
         {
-            Backend = backend, GuardProfile = profile, ControlApiCalls = controlCalls, ScalarDiagBufferBytes = diagnosticBufferBytes,
+            JournalVerified = journalVerified, Backend = backend, GuardProfile = profile, ControlApiCalls = controlCalls, ScalarDiagBufferBytes = diagnosticBufferBytes,
             ScalarDiagNameBytes = diagnosticNameBytes, ScalarDiagRootDirValid = diagnosticRoot,
             ScalarDiagSameVolume = diagnosticVolume, FileSystem = fileSystem,
             NullRootObserved = nullRootObserved, AbsoluteNameValidated = absoluteNameValidated,
@@ -287,6 +301,8 @@ internal static class ShortcutRenameProbe
             // Owned-fixture-only sharing: permit ADD_FILE target opens, deny DELETE.
             var handle = Open(path, ReadAttributes | Traverse, 3, directory: true);
             parents.Add((path, handle));
+            var identity = DirectoryIdentity(handle);
+            directoryIds.Add(path, (identity.Volume, identity.Id));
         }
         private void StrengthenSelectedParent()
         {
@@ -332,9 +348,12 @@ internal static class ShortcutRenameProbe
         private void RevalidateParents()
         {
             foreach (var parent in parents)
-                if (!string.Equals(FinalPath(parent.Handle), Path.TrimEndingDirectorySeparator(parent.Path), StringComparison.OrdinalIgnoreCase) ||
-                    !GetFileInformationByHandleEx(parent.Handle, 9, out TagInfo tag, 8) || (tag.Attributes & UnsafeAttributes) != 0)
+            {
+                var current = DirectoryIdentity(parent.Handle);
+                if (!directoryIds.TryGetValue(parent.Path, out var expected) || expected != (current.Volume, current.Id) ||
+                    !string.Equals(FinalPath(parent.Handle), Path.TrimEndingDirectorySeparator(parent.Path), StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException();
+            }
         }
         private SafeFileHandle Open(string path, uint access, uint share, bool directory = false)
         {
@@ -375,6 +394,64 @@ internal static class ShortcutRenameProbe
             return (id.Volume, id.Id, standard.NumberOfLinks);
         }
         private static bool Same((ulong Volume, Guid Id, uint Links) first, (ulong Volume, Guid Id, uint Links) second) => first == second;
+        private void JournalCycle((ulong Volume, Guid Id, uint Links) link, Action move, Action restore)
+        {
+            Check();
+            reason = "owned-journal-create";
+            journalPending = true;
+            RevalidateParents();
+            var from = directoryIds[child];
+            var to = directoryIds[vault];
+            if (from.Volume != link.Volume || to.Volume != link.Volume) throw new InvalidDataException();
+            var operation = Guid.NewGuid();
+            var journal = new ShortcutRecoveryJournal(operation, link.Volume, from.Id, to.Id, link.Id);
+            string path = Path.Combine(child, $"journal-{operation:N}.bin");
+            ownedFiles.Add(path);
+            (ulong Volume, Guid Id, uint Links) expected;
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                expected = Identity(stream.SafeFileHandle);
+                if (expected.Volume != link.Volume) throw new InvalidDataException();
+                void Append(ShortcutJournalStage stage)
+                {
+                    reason = "owned-journal-append";
+                    RevalidateParents();
+                    if (FinalPath(stream.SafeFileHandle) != path || Identity(stream.SafeFileHandle) != expected ||
+                        stream.Length > ShortcutRecoveryJournal.MaximumBytes) throw new InvalidDataException();
+                    var prefix = new byte[checked((int)stream.Length)];
+                    stream.Position = 0;
+                    stream.ReadExactly(prefix);
+                    var record = journal.Next(prefix, stage);
+                    stream.Write(record);
+                    stream.Flush(flushToDisk: true);
+                    stream.Position = 0;
+                    var bytes = new byte[prefix.Length + record.Length];
+                    stream.ReadExactly(bytes);
+                    if (stream.Length != bytes.Length || journal.Read(bytes) != stage ||
+                        Identity(stream.SafeFileHandle) != expected || FinalPath(stream.SafeFileHandle) != path)
+                        throw new InvalidDataException();
+                    RevalidateParents();
+                }
+                Append(ShortcutJournalStage.MoveIntent);
+                move();
+                Append(ShortcutJournalStage.MoveObserved);
+                Check();
+                Append(ShortcutJournalStage.RestoreIntent);
+                restore();
+                Append(ShortcutJournalStage.RestoreObserved);
+            }
+            reason = "owned-journal-readback";
+            using (var reader = Open(path, GenericRead, 0))
+            {
+                if (Identity(reader) != expected ||
+                    journal.Read(ReadBytes(reader, ShortcutRecoveryJournal.MaximumBytes)) != ShortcutJournalStage.RestoreObserved ||
+                    Identity(reader) != expected || FinalPath(reader) != path) throw new InvalidDataException();
+                RevalidateParents();
+            }
+            journalVerified = true;
+            journalPending = false;
+        }
+
         private void MoveAndVerify(SafeFileHandle action, string from, SafeFileHandle directory, string leaf, string expected,
             (ulong Volume, Guid Id, uint Links) prior, byte[] original)
         {

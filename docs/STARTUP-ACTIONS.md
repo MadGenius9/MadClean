@@ -61,3 +61,11 @@ The preview carries the backup ID and creation time from the reread journal and 
 The names-only inventory requests the user and common Startup paths without creating them. Each supported local directory chain stays open during enumeration and is checked again before publishing the staged rows. Missing or inaccessible paths, unsupported attributes, unsafe names and more than 2,048 files per folder make coverage partial. The inventory never resolves shortcut targets or changes startup entries. These observations cannot establish continued path identity or enabled state.
 
 The separate disposable shortcut experiment now brackets the bounded byte comparison with exact path and single-link identity observations before moving and before restoring. After a failed rename it must verify the previous location again before allowing normal teardown. A successful rename requires the new location. Disagreement retains the fixture for review. This preserves the existing parent guards, no-overwrite requirement and independent backend outcomes. The experiment excludes personal Startup entries and does not implement durable crash recovery.
+
+## Owned shortcut journal and parent protection
+
+The baseline NT experiment creates one exclusive journal in its freshly marked disposable child directory. Its bounded header binds an operation ID, volume, source and destination directory IDs and shortcut ID. No paths or commands are stored. The worker rechecks every held parent against its original volume and directory ID, attributes and final path. The sharing profiles remain independent and unchanged.
+
+The four ordered records are move intent, verified move, restore intent and verified restore. Each append requires the preceding exact prefix, a disk flush and readback. Final verification reopens the same journal by identity. A journal error or interruption before verification retains the owned scope. There is no automatic retry or replay. A truncated record cannot establish the next stage. A prefix ending at a valid boundary cannot distinguish later loss from an earlier stop.
+
+This development check does not establish atomicity, crash durability, origin authentication, a private production store or compatibility with the stricter parent sharing profiles. Real Startup entries remain excluded.
