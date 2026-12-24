@@ -8,6 +8,8 @@ Drivers also offers a [selected-offer prerequisite worksheet](docs/DRIVER-UPDATE
 
 Hardware planning can also [attach the existing detected inventory](docs/HARDWARE-UPGRADE-CONTEXT.md) for the chosen upgrade area. Reported observations remain separate from unverified manufacturer limits; no new query or recommendation is made.
 
+**Clean this PC** on the Cleanup page finds temp files older than 7 days and browser cache, history and cookies. You choose what goes and confirm. Temp files go to the Recycle Bin; browser data is deleted for good. Saved passwords, bookmarks and settings are never touched.
+
 **Scan and update** on the Updates page finds app updates (WinGet) and driver updates (Windows Update) and installs everything not on your skip list. It makes a restore point before drivers, checks app updates with a second scan, and keeps a record in `%LocalAppData%\MadClean\update-history.jsonl`. It never installs BIOS or firmware and never restarts Windows. **Check updates** only looks.
 
 Update Center also includes an explicit [local Windows Update history read](docs/WINDOWS-UPDATE-HISTORY-RESEARCH.md). It shows at most 128 recorded events with per-field uncertainty; history does not establish current installation, available updates or MadClean ownership. Current-source Windows runtime validation is still required.

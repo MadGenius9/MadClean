@@ -21,6 +21,8 @@ internal static class Program
         // Real installs on a disposable runner only; it checks for that itself.
         if (args.Length == 1 && args[0] == "--update-install-validation")
             return UpdateInstallValidation.RunAsync().GetAwaiter().GetResult();
+        if (args.Length == 1 && args[0] == "--junk-cleaning-validation")
+            return JunkCleaningValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments
         // refuse before the default smoke path; the leaf enforces its own exact CI scope.
         if (args.Contains("--existing-journal-reader-qualification", StringComparer.Ordinal))
