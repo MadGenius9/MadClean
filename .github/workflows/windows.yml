@@ -205,6 +205,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  windows-update-install:
+    name: Install real updates on a throwaway runner
+    needs: build-test-package
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true) }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages*.lock.json'
+      - name: Restore locked dependencies
+        run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
+      - name: Build the Windows harness
+        run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
+      - name: Update two old apps and exercise the administrator driver route
+        run: python tools/ci_command.py update-install -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --update-install-validation
+
   windows-existing-journal-reader:
     name: Owned existing-only reader qualification (manual)
     needs: build-test-package

@@ -107,7 +107,7 @@ public sealed partial class StructuredWingetInventory
             return AppPackageMetadataPolicy.Project(request, publisher, description, license, notes, DateTimeOffset.UtcNow);
         }
 
-        private sealed record SelectedOfferedLookup(PackageVersionInfo? Offered, CheckState State, string Message);
+        private sealed record SelectedOfferedLookup(PackageVersionInfo? Offered, CheckState State, string Message, CatalogPackage? Package = null);
 
         // Shared exact-version/source validation for the two explicit manifest-only reviews.
         private SelectedOfferedLookup FindSelectedOffered(AppPackageMetadataRequest request)
@@ -157,7 +157,7 @@ public sealed partial class StructuredWingetInventory
             if (offeredInfo == null || !StructuredWingetPolicy.MatchesSource(Facts(offeredInfo, null, null, null)))
                 return new(null, CheckState.Unknown, "The offered version's exact configured source was not established.");
             CheckStop();
-            return new(offered, CheckState.Available, "");
+            return new(offered, CheckState.Available, "", package);
         }
 
         private string? CatalogText(Func<string> read)

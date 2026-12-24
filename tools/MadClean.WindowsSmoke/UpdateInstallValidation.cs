@@ -1,0 +1,69 @@
+using System.Diagnostics;
+using System.IO;
+using MadClean.Core;
+using MadClean.Windows;
+using MadClean.Windows.WinGet;
+
+namespace MadClean.WindowsSmoke;
+
+/// <summary>
+/// Installs two deliberately old apps on a hosted runner, updates them through MadClean's own code and confirms the
+/// new versions with a second scan. Then sends an update ID that nobody offers through the administrator driver route.
+/// Refuses to run anywhere except a GitHub-hosted runner.
+/// </summary>
+internal static class UpdateInstallValidation
+{
+    // One portable app and one with a normal silent installer.
+    private static readonly (string Id, string OldVersion)[] OldApps = [("jqlang.jq", "1.7.1"), ("Notepad++.Notepad++", "8.6.9")];
+
+    internal static async Task<int> RunAsync()
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" || Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
+        {
+            Console.Error.WriteLine("This installs software, so it only runs on a GitHub-hosted runner.");
+            return 2;
+        }
+        bool passed = true;
+        void Check(string name, bool ok, string detail)
+        {
+            passed &= ok;
+            Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}: {detail}");
+        }
+
+        string winget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "winget.exe");
+        foreach (var (id, version) in OldApps)
+        {
+            using var setup = Process.Start(new ProcessStartInfo(winget, ["install", "--id", id, "--exact", "--version", version, "--source", "winget",
+                "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]) { UseShellExecute = false })!;
+            await setup.WaitForExitAsync();
+            Check($"setup {id}", setup.ExitCode == 0, $"old version {version}, exit 0x{setup.ExitCode:X8}");
+        }
+
+        var inventory = new StructuredWingetInventory();
+        var scan = (await inventory.ReadObservedAsync(CancellationToken.None)).Result;
+        var plan = UpdatePlan.Create(scan, null, new UpdateSkipList(Path.Combine(Path.GetTempPath(), "madclean-no-skips.json")), DateTimeOffset.UtcNow);
+        var outcomes = new List<(AppUpdate App, AppUpgradeOutcome Outcome)>();
+        foreach (var (id, _) in OldApps)
+        {
+            var app = plan.Apps.SingleOrDefault(app => app.Id == id);
+            Check($"scan offers {id}", app != null, app == null ? $"not offered; scan {scan.State}" : $"{app.InstalledVersion} to {app.AvailableVersion}");
+            if (app == null) continue;
+            var request = AppPackageMetadataPolicy.Prepare(scan, app, DateTimeOffset.UtcNow).Items.SingleOrDefault();
+            if (request == null) { Check($"prepare {id}", false, "no request"); continue; }
+            outcomes.Add((app, await inventory.UpgradeAsync(request, null)));
+        }
+        var rescan = (await inventory.ReadObservedAsync(CancellationToken.None)).Result;
+        foreach (var (app, outcome) in outcomes)
+        {
+            var result = UpdatePlan.Confirm(app, outcome, rescan, DateTimeOffset.UtcNow);
+            Check($"update {app.Id}", result.State == UpdateInstallState.Installed, $"{result.State} {result.Detail}");
+        }
+
+        string unoffered = Guid.NewGuid().ToString("D");
+        var (report, problem) = await DriverUpdateInstaller.InstallAsync(Environment.ProcessPath!, [unoffered]);
+        // Windows Server has no System Restore, so stopping at the restore point is the expected result here.
+        Check("driver route", report is { Stage: "NoRestorePoint" } or { Stage: "Finished", Items: [{ Outcome: "NotOffered" }] },
+            report == null ? problem : $"{report.Stage}, {report.Items.Count} results");
+        return passed ? 0 : 1;
+    }
+}

@@ -34,6 +34,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         UpdatesCommand = new AsyncCommand(() => RunAsync(true), () => !IsBusy && !HasPendingAppUpdateDiscovery);
         CancelCommand = new ActionCommand(Cancel, () => IsBusy && !MsiUninstallDispatchReserved);
         InitializeMadCleanUpdates();
+        InitializeUpdateInstall();
         InitializeDiscovery();
         InitializeAppPackageMetadataReview();
         InitializeAppInstallerReview();

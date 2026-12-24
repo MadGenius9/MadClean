@@ -12,6 +12,12 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => WindowAppearance.TryUseDarkTitleBar(new WindowInteropHelper(this).Handle);
         Closing += (_, args) =>
         {
+            if (model.HasRunningUpdates)
+            {
+                args.Cancel = true;
+                model.ExplainUpdateRunCloseBlock();
+                return;
+            }
             if (model.HasPendingRepairReview)
             {
                 args.Cancel = true;
