@@ -23,6 +23,11 @@ Item 2, cleaning part: `JunkCleaner` is the only code that removes files, always
 - A running browser is left alone. The older cleanup worksheets stay read-only.
 - `--junk-cleaning-validation` proves this on a disposable GitHub runner, in a folder it makes itself.
 
+Item 2, startup part: `StartupSwitches` is the only code that turns startup programs on or off.
+- It changes only the StartupApproved record that Task Manager uses, never the Run value or shortcut. Entries for everyone go through one administrator copy of MadClean.
+- It keeps only the program path from a startup command, because the rest can hold private values. The older disable/recovery design stays unavailable.
+- `--startup-switch-validation` proves the record changes on a disposable GitHub runner, not what happens at the next sign-in.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.
