@@ -337,6 +337,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_COMPONENT_STORE_STATUS_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --component-store-status-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/component-store-status-validation/report.json) { Get-Content artifacts/component-store-status-validation/report.json } else { 'No report was written.' }
       - name: Preserve only source-bound component-store flag facts
         uses: actions/upload-artifact@v7
         if: always()
@@ -374,6 +378,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_COMPONENT_STORE_SCAN_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --component-store-scan-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/component-store-scan-validation/report.json) { Get-Content artifacts/component-store-scan-validation/report.json } else { 'No report was written.' }
       - name: Preserve only source-bound component-store scan facts
         uses: actions/upload-artifact@v7
         if: always()
@@ -413,6 +421,10 @@ jobs:
         env:
           MADCLEAN_WINDOWS_VALIDATION: '1'
         run: python tools/ci_command.py published-app-updates -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --published-app-update-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/published-app-update-validation/report.json) { Get-Content artifacts/published-app-update-validation/report.json } else { 'No report was written.' }
       - name: Preserve fixed published-app query observations
         uses: actions/upload-artifact@v7
         if: always()
@@ -450,6 +462,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_SFC_CLIENT_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --sfc-client-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/sfc-client-validation/report.json) { Get-Content artifacts/sfc-client-validation/report.json } else { 'No report was written.' }
       - name: Preserve fixed client lifecycle observations only
         uses: actions/upload-artifact@v7
         if: always()
