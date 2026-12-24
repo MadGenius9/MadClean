@@ -205,6 +205,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  windows-update-install:
+    name: Install real updates on a throwaway runner
+    needs: build-test-package
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true) }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages*.lock.json'
+      - name: Restore locked dependencies
+        run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
+      - name: Build the Windows harness
+        run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
+      - name: Update two old apps and exercise the administrator driver route
+        env:
+          PYTHONUTF8: '1' # WinGet prints block characters that the runner's default encoding cannot.
+        run: python tools/ci_command.py update-install -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --update-install-validation
+
   windows-existing-journal-reader:
     name: Owned existing-only reader qualification (manual)
     needs: build-test-package
@@ -313,6 +337,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_COMPONENT_STORE_STATUS_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --component-store-status-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/component-store-status-validation/report.json) { Get-Content artifacts/component-store-status-validation/report.json } else { 'No report was written.' }
       - name: Preserve only source-bound component-store flag facts
         uses: actions/upload-artifact@v7
         if: always()
@@ -350,6 +378,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_COMPONENT_STORE_SCAN_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --component-store-scan-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/component-store-scan-validation/report.json) { Get-Content artifacts/component-store-scan-validation/report.json } else { 'No report was written.' }
       - name: Preserve only source-bound component-store scan facts
         uses: actions/upload-artifact@v7
         if: always()
@@ -389,6 +421,10 @@ jobs:
         env:
           MADCLEAN_WINDOWS_VALIDATION: '1'
         run: python tools/ci_command.py published-app-updates -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --published-app-update-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/published-app-update-validation/report.json) { Get-Content artifacts/published-app-update-validation/report.json } else { 'No report was written.' }
       - name: Preserve fixed published-app query observations
         uses: actions/upload-artifact@v7
         if: always()
@@ -426,6 +462,10 @@ jobs:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_SFC_CLIENT_VALIDATION: '1'
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --sfc-client-validation
+      - name: Show the recorded facts in this log
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/sfc-client-validation/report.json) { Get-Content artifacts/sfc-client-validation/report.json } else { 'No report was written.' }
       - name: Preserve fixed client lifecycle observations only
         uses: actions/upload-artifact@v7
         if: always()

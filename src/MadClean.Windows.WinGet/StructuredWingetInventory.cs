@@ -4,7 +4,7 @@ using Microsoft.Management.Deployment;
 
 namespace MadClean.Windows.WinGet;
 
-/// <summary>Explicit read-only SDK query used by the App and separately qualified development harness.</summary>
+/// <summary>WinGet queries used by the App and development harness. Everything here only reads, except UpgradeAsync.</summary>
 public sealed partial class StructuredWingetInventory : IStructuredWingetInventory, IAppPackageMetadataInventory, IAppInstallerReviewInventory
 {
     private static readonly object Gate = new();
@@ -87,6 +87,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
         internal readonly List<object> Retained = [];
         private readonly object sync = new();
         private int stop;
+        private PackageManager? connectedManager;
         private StructuredWingetDiagnostic diagnostic = new(StructuredWingetStage.NotStarted, StructuredWingetOutcome.NotStarted,
             null, false, null, null, 0, 0, null, null, null, null, null, null, null);
 
@@ -119,6 +120,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             CheckStop();
             Update(d => d with { Stage = StructuredWingetStage.Activation, Attempted = true, StartedUtc = DateTimeOffset.UtcNow });
             var manager = Keep(FixedFactory.Manager(stage => Update(d => d with { Stage = stage })));
+            connectedManager = manager;
             CheckStop();
             Update(d => d with { Stage = StructuredWingetStage.SourceValidation });
             var source = Keep(manager.GetPackageCatalogByName(StructuredWingetPolicy.SourceName)

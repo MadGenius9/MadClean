@@ -305,7 +305,12 @@
                         </Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock Text="Update center" Style="{StaticResource SectionTitle}"/>
-                            <TextBlock Text="Discovery and official guidance only. Apps, driver offers and BIOS/firmware evidence have separate coverage; an unchecked or unmatched item is never up to date." Style="{StaticResource Caption}"/>
+                            <WrapPanel Margin="0,8,0,4">
+                                <Button Content="Scan and update" Command="{Binding ScanAndUpdateCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="ScanAndUpdate" AutomationProperties.HelpText="Finds app and driver updates and installs everything not on your skip list"/>
+                                <TextBlock Text="Restart Windows to finish some updates." Foreground="#FFD27A" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding UpdateRestartNeeded, Converter={StaticResource BooleanVisibility}}"/>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding UpdateRunStatus}" Style="{StaticResource Caption}" AutomationProperties.AutomationId="UpdateRunStatus" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="Check updates only looks. BIOS and firmware are never installed. An unchecked item is never shown as up to date." Style="{StaticResource Caption}"/>
                         </StackPanel>
                         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
                             <TabControl.Resources>
@@ -341,6 +346,9 @@
                             </TabItem>
                             <TabItem Header="Windows history">
                                 <views:WindowsUpdateHistoryView/>
+                            </TabItem>
+                            <TabItem Header="Results and skip list" IsSelected="{Binding ShowUpdateResults, Mode=TwoWay}">
+                                <views:UpdateResultsView/>
                             </TabItem>
                             <TabItem Header="BIOS / Firmware">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">

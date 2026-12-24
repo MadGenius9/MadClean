@@ -12,6 +12,11 @@ MadClean is for the owner's own PC, to replace the paid version of CCleaner. It 
 
 Where an older rule below forbids one of these actions outright, or requires a preview and confirmation for each item, this decision wins for that action. Everything else below still applies, including honest Unknown states and never reporting a failed or unfinished action as done. A gate opens only in the change that implements and tests its action.
 
+Implemented so far: item 1. **Scan and update** (`UpdateInstallViewModel`) is the only path that installs updates. **Check updates** and every review screen stay read-only.
+- Apps go through `StructuredWingetInventory.UpgradeAsync` (WinGet COM, silent, hash mismatch refused). An app is "Updated" only when a second scan shows a new version.
+- Drivers go through `DriverUpdateInstaller`: one administrator copy of MadClean per run, accepting only Windows Update IDs. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
+- `--update-install-validation` proves this on a disposable GitHub runner. It cannot prove a real driver install or restore point there; only the owner's PC can.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.
