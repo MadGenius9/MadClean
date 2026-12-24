@@ -24,6 +24,12 @@ public partial class MainWindow : Window
                 model.ExplainCleaningCloseBlock();
                 return;
             }
+            if (model.HasRunningAppRemoval)
+            {
+                args.Cancel = true;
+                model.ExplainAppRemovalCloseBlock();
+                return;
+            }
             if (model.HasPendingRepairReview)
             {
                 args.Cancel = true;

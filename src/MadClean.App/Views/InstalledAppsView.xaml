@@ -1,8 +1,8 @@
 <UserControl x:Class="MadClean.App.Views.InstalledAppsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:MadClean.App.Views">
     <Grid Margin="28,24">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <TextBlock Text="Installed apps &amp; uninstall discovery" Style="{StaticResource SectionTitle}"/>
-        <TextBlock Grid.Row="1" Text="Choose a Windows registration source. Sources can overlap; their rows are not a combined count of unique apps. Discovery makes no changes." Style="{StaticResource Caption}"/>
+        <TextBlock Text="Installed apps" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Grid.Row="1" Text="Uninstall an app is the only tab that removes anything. The other two show details, and the same app can appear in both." Style="{StaticResource Caption}"/>
         <TabControl Grid.Row="2" SelectedIndex="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Installed application sources">
             <TabControl.Resources>
                 <Style TargetType="TabItem">
@@ -17,6 +17,7 @@
                     </ControlTemplate></Setter.Value></Setter>
                 </Style>
             </TabControl.Resources>
+            <TabItem Header="Uninstall an app"><views:AppRemovalView/></TabItem>
             <TabItem Header="Desktop registrations"><views:RegisteredApplicationsView/></TabItem>
             <TabItem Header="Windows packages"><views:PackagedApplicationsView/></TabItem>
         </TabControl>

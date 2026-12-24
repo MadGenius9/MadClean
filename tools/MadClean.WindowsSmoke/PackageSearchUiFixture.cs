@@ -21,7 +21,7 @@ internal static partial class UiCapture
         model.SelectedPage = 6;
         await Idle(window);
         var sources = Descendants<TabControl>(window).Single(control => AutomationProperties.GetName(control) == "Installed application sources");
-        sources.SelectedIndex = 1;
+        sources.SelectedIndex = 2;
         await Idle(window);
         var search = Descendants<TextBox>(window).Single(box => AutomationProperties.GetName(box) == "Search loaded Windows packages by name or publisher");
         var clear = Descendants<Button>(window).Single(button => Equals(button.Content, "Clear package search"));

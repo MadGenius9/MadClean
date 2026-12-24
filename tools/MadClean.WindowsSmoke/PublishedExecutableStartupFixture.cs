@@ -377,7 +377,7 @@ internal static class PublishedExecutableStartupFixture
                     // UIA/property failure must not fabricate a completed result.
                     appUpdateResultObserved = true; appUpdateFreshResult = true; appUpdateResultState = state; appUpdateCheckedUtc = checkedUtc;
                     appUpdateItemCount = count; appUpdateAvailableRows = available; appUpdateUnknownRows = unknown;
-                    if (ownership == "No app-update query is pending.")
+                    if (ownership == "No WinGet discovery or package-metadata operation is pending.")
                     { appUpdateOwnershipSettled = true; return; }
                 }
                 Thread.Sleep(50);

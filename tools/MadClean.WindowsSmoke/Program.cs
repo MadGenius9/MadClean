@@ -25,6 +25,8 @@ internal static class Program
             return JunkCleaningValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--startup-switch-validation")
             return StartupSwitchValidation.RunAsync().GetAwaiter().GetResult();
+        if (args.Length == 1 && args[0] == "--app-removal-validation")
+            return AppRemovalValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments
         // refuse before the default smoke path; the leaf enforces its own exact CI scope.
         if (args.Contains("--existing-journal-reader-qualification", StringComparer.Ordinal))

@@ -12,6 +12,8 @@ Hardware planning can also [attach the existing detected inventory](docs/HARDWAR
 
 **Startup programs** on the Startup page turns sign-in programs on and off with the same switch as Task Manager. Nothing is uninstalled or deleted.
 
+**Uninstall an app** on the Installed apps page lists what is installed and runs the app's own uninstaller after you confirm. It then checks that Windows no longer lists the app, and keeps a record in `%LocalAppData%\MadClean\uninstall-history.jsonl`.
+
 **Scan and update** on the Updates page finds app updates (WinGet) and driver updates (Windows Update) and installs everything not on your skip list. It makes a restore point before drivers, checks app updates with a second scan, and keeps a record in `%LocalAppData%\MadClean\update-history.jsonl`. It never installs BIOS or firmware and never restarts Windows. **Check updates** only looks.
 
 Update Center also includes an explicit [local Windows Update history read](docs/WINDOWS-UPDATE-HISTORY-RESEARCH.md). It shows at most 128 recorded events with per-field uncertainty; history does not establish current installation, available updates or MadClean ownership. Current-source Windows runtime validation is still required.

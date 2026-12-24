@@ -206,7 +206,7 @@ jobs:
           retention-days: 14
 
   windows-update-install:
-    name: Real updates, cleaning and startup changes on a throwaway runner
+    name: Real updates, cleaning, startup and uninstall changes on a throwaway runner
     needs: build-test-package
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true) }}
     runs-on: windows-latest
@@ -232,6 +232,10 @@ jobs:
         env:
           PYTHONUTF8: '1' # WinGet prints block characters that the runner's default encoding cannot.
         run: python tools/ci_command.py update-install -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --update-install-validation
+      - name: Uninstall four apps the step above or this one installed
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/ci_command.py app-removal -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --app-removal-validation
 
   windows-existing-journal-reader:
     name: Owned existing-only reader qualification (manual)
