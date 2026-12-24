@@ -277,11 +277,12 @@
                 <TabItem Header="Startup">
                     <ScrollViewer Margin="28,24" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Startup apps" Style="{StaticResource SectionTitle}"/>
+                            <views:StartupSwitchView/>
+                            <TextBlock Text="Startup inventory details" Style="{StaticResource SectionTitle}"/>
                             <TextBlock Text="{Binding StartupMessage}" Style="{StaticResource Caption}"/>
                             <ContentControl Height="320" Content="{Binding StartupRows}" ContentTemplate="{StaticResource RowsTemplate}"/>
                             <StackPanel Margin="0,12,0,0">
-                                <TextBlock Text="Management actions are queued: exact entry selection, before/after preview and reversible enable/disable. Current inventory does not prove enabled state." Style="{StaticResource Caption}"/>
+                                <TextBlock Text="This older list comes from Scan local and only shows entries. Use the list above to turn programs on or off." Style="{StaticResource Caption}"/>
                                 <Button Content="View capability queue" Command="{Binding CapabilityQueueCommand}" HorizontalAlignment="Left" Background="#343E52" Foreground="White"/>
                             </StackPanel>
                         </StackPanel>

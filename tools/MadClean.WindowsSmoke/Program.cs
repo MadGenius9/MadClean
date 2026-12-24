@@ -16,13 +16,15 @@ internal static class Program
             Console.Error.WriteLine("Unsupported: this harness requires Windows and WPF; no platform checks ran.");
             return 2;
         }
-        // The administrator child of the driver installer, exactly as MadClean.exe hosts it.
-        if (MadClean.Windows.DriverUpdateInstaller.TryRunChild(args) is { } driverChild) return driverChild;
+        // The administrator copies, exactly as MadClean.exe hosts them.
+        if ((MadClean.Windows.DriverUpdateInstaller.TryRunChild(args) ?? MadClean.Windows.StartupSwitches.TryRunChild(args)) is { } administratorCopy) return administratorCopy;
         // Real installs on a disposable runner only; it checks for that itself.
         if (args.Length == 1 && args[0] == "--update-install-validation")
             return UpdateInstallValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--junk-cleaning-validation")
             return JunkCleaningValidation.RunAsync().GetAwaiter().GetResult();
+        if (args.Length == 1 && args[0] == "--startup-switch-validation")
+            return StartupSwitchValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments
         // refuse before the default smoke path; the leaf enforces its own exact CI scope.
         if (args.Contains("--existing-journal-reader-qualification", StringComparer.Ordinal))

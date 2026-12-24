@@ -10,6 +10,8 @@ Hardware planning can also [attach the existing detected inventory](docs/HARDWAR
 
 **Clean this PC** on the Cleanup page finds temp files older than 7 days and browser cache, history and cookies. You choose what goes and confirm. Temp files go to the Recycle Bin; browser data is deleted for good. Saved passwords, bookmarks and settings are never touched.
 
+**Startup programs** on the Startup page turns sign-in programs on and off with the same switch as Task Manager. Nothing is uninstalled or deleted.
+
 **Scan and update** on the Updates page finds app updates (WinGet) and driver updates (Windows Update) and installs everything not on your skip list. It makes a restore point before drivers, checks app updates with a second scan, and keeps a record in `%LocalAppData%\MadClean\update-history.jsonl`. It never installs BIOS or firmware and never restarts Windows. **Check updates** only looks.
 
 Update Center also includes an explicit [local Windows Update history read](docs/WINDOWS-UPDATE-HISTORY-RESEARCH.md). It shows at most 128 recorded events with per-field uncertainty; history does not establish current installation, available updates or MadClean ownership. Current-source Windows runtime validation is still required.
