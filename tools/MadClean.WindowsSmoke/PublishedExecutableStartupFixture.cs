@@ -155,7 +155,12 @@ internal static class PublishedExecutableStartupFixture
                         if (descriptorValid) CleanupScope();
                         else ReleaseHandles();
                     }
-                    catch (Exception) { stage = "published-owned-scope-cleanup-unconfirmed"; Retain(); }
+                    catch (Exception failure)
+                    {
+                        // Keep the first native reason: without it an unconfirmed cleanup cannot be diagnosed.
+                        nativeError ??= failure is Unavailable unavailable ? unavailable.Code : failure.HResult;
+                        stage = "published-owned-scope-cleanup-unconfirmed"; Retain();
+                    }
                 }
                 if (RequiresRetention) lock (RetainedOwnership) RetainedOwnership.Add(this);
                 if (descriptorBytes != null) Array.Clear(descriptorBytes);

@@ -32,6 +32,12 @@ class WindowsCheckGateTests(unittest.TestCase):
         problems, _, _ = g.evaluate(*documents(("known", "failed"), ("new", "inconclusive")), {"known"}, **CONTEXT)
         self.assertEqual(["Failed: known", "Newly inconclusive: new"], problems)
 
+    def test_the_recorded_reason_is_shown_on_one_line(self):
+        report, command = documents(("ok", "passed"), ("new", "inconclusive"))
+        report["checks"][1]["detail"] = "cleanup\n::error::unconfirmed"
+        problems, _, _ = g.evaluate(report, command, set(), **CONTEXT)
+        self.assertEqual(["Newly inconclusive: new (cleanup ::error::unconfirmed)"], problems)
+
     def test_known_check_that_now_passes_is_reported(self):
         self.assertEqual(([], [], ["known"]), g.evaluate(*documents(("known", "passed")), {"known"}, **CONTEXT))
 
