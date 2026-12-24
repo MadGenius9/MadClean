@@ -6,14 +6,15 @@ using MadClean.Windows.WinGet;
 namespace MadClean.WindowsSmoke;
 
 /// <summary>
-/// Uninstalls one portable, one ordinary (NSIS), one Inno Setup and one Windows Installer app through MadClean's own code
+/// Uninstalls one portable, one ordinary (NSIS), one Inno Setup, one Windows Installer and one packaged (MSIX) app through MadClean's own code
 /// on a GitHub-hosted runner, and checks that each is really gone and nothing else left the list.
 /// The runner is already an administrator, so it does not prove the administrator prompt.
 /// </summary>
 internal static class AppRemovalValidation
 {
     private static readonly (string Id, string Name)[] Apps =
-        [("jqlang.jq", "jq"), ("Notepad++.Notepad++", "Notepad++"), ("WinMerge.WinMerge", "WinMerge"), ("7zip.7zip", "7-Zip")];
+        [("jqlang.jq", "jq"), ("Notepad++.Notepad++", "Notepad++"), ("WinMerge.WinMerge", "WinMerge"), ("7zip.7zip", "7-Zip"),
+            ("Microsoft.WindowsTerminal.Preview", "Windows Terminal Preview")];
 
     internal static async Task<int> RunAsync()
     {
@@ -45,6 +46,7 @@ internal static class AppRemovalValidation
         {
             var mine = before.Programs.Where(program => program.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || program.Name.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase)).ToArray();
             Check($"list has {name}", mine.Length > 0, string.Join("; ", mine.Select(program => $"{program.Name} {program.Version} {program.Id}")));
+            Check($"{name} is listed once", mine.Length == 1, $"{mine.Length}");
             foreach (var program in mine)
             {
                 var (result, after) = await inventory.UninstallAsync(program);
@@ -53,6 +55,7 @@ internal static class AppRemovalValidation
             }
         }
         string[] lost = before.Programs.Select(program => program.Id).Except(last.Programs?.Select(program => program.Id) ?? []).Except(removed).ToArray();
+        Console.WriteLine("Helpers now on their own: " + string.Join("; ", last.Programs?.Where(program => program.IsHelper).Select(program => program.Id) ?? []));
         Check("nothing else left the list", lost.Length == 0, string.Join("; ", lost));
         var (missing, _) = await inventory.UninstallAsync(new(@"ARP\User\X64\" + Guid.NewGuid().ToString("N"), "Not installed", "1", "", false, true));
         Check("an app that is not there is not called a success", missing.Detail != "", $"{missing.State} {missing.Detail}");

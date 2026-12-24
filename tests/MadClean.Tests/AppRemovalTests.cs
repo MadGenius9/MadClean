@@ -48,6 +48,16 @@ public sealed class AppRemovalTests
         Assert.Equal(warned, AppRemovalPolicy.Question(App with { Name = name }).Contains("Other programs", StringComparison.Ordinal));
 
     [Fact]
+    public void AHelperIsHiddenOnlyWhileItsAppIsListed()
+    {
+        var parent = App with { Name = "Example (64-bit)" };
+        var helper = App with { Id = @"MSIX\Example_1.0.0.0_neutral__abc", IsHelper = true };
+        Assert.Equal([parent], AppRemovalPolicy.WithoutHelpers([helper, parent]));
+        Assert.Equal([helper], AppRemovalPolicy.WithoutHelpers([helper]));
+        Assert.Equal(2, AppRemovalPolicy.WithoutHelpers([App, parent]).Count);
+    }
+
+    [Fact]
     public void SearchMatchesNameOrMaker()
     {
         InstalledProgram[] all = [App, App with { Name = "Other", Publisher = "Someone" }];

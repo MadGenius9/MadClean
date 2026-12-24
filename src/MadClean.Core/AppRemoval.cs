@@ -3,8 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace MadClean.Core;
 
-/// <summary>One app in the list Windows itself keeps, as WinGet reports it.</summary>
-public sealed record InstalledProgram(string Id, string Name, string Version, string Publisher, bool AllUsers, bool CanRemove)
+/// <summary>
+/// One app in the list Windows itself keeps, as WinGet reports it. A helper is a small package that only points into
+/// another app's folder, such as the one that adds Notepad++ to the right-click menu.
+/// </summary>
+public sealed record InstalledProgram(string Id, string Name, string Version, string Publisher, bool AllUsers, bool CanRemove, bool IsHelper = false)
 {
     public string Who => AllUsers ? "Everyone on this PC" : "Only you";
 }
@@ -23,6 +26,10 @@ public static partial class AppRemovalPolicy
         : !program.CanRemove ? "This app did not tell Windows how to uninstall it. Look for an uninstaller in its own folder or on its maker's site."
         : null;
 
+    /// <summary>Leaves out a helper while the app it belongs to is listed. That app's own uninstaller looks after it.</summary>
+    public static IReadOnlyList<InstalledProgram> WithoutHelpers(IReadOnlyList<InstalledProgram> programs) =>
+        programs.Where(program => !program.IsHelper || !programs.Any(other => !other.IsHelper && other.Name.StartsWith(program.Name, StringComparison.OrdinalIgnoreCase))).ToArray();
+
     /// <summary>The question shown before anything runs.</summary>
     public static string Question(InstalledProgram program) =>
         $"Uninstall {program.Name}{(program.Version == "" ? "" : " " + program.Version)}? This cannot be undone here, and its settings may go too. Close the app first." +
@@ -39,7 +46,7 @@ public static partial class AppRemovalPolicy
         bool listed = after.Programs?.Any(item => item.Id.Equals(program.Id, StringComparison.OrdinalIgnoreCase)) == true;
         if (after.Programs != null && after.Complete && !listed)
             return outcome.RestartNeeded ? Result(AppRemovalState.RestartNeeded, "Restart Windows to finish.")
-                : Result(AppRemovalState.Removed, outcome.Succeeded ? "" : "Its uninstaller reported a problem, but Windows no longer lists the app.");
+                : Result(AppRemovalState.Removed, outcome.Succeeded ? "" : "Windows no longer lists it, although its uninstaller did not report success.");
         if (!outcome.Succeeded) return Result(AppRemovalState.Failed, outcome.Detail);
         if (outcome.RestartNeeded) return Result(AppRemovalState.RestartNeeded, "Restart Windows to finish.");
         return listed

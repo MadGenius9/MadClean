@@ -50,12 +50,28 @@ public sealed partial class StructuredWingetInventory
         {
             if (FindInstalled(out bool complete) is not { } packages) return new(null, false, "Windows' app list could not be read. Try again.");
             var programs = new List<InstalledProgram>();
+            helpers = HelperPackages();
             foreach (var package in packages)
             {
                 if (Program(package) is { } program) programs.Add(program);
                 else complete = false;
             }
-            return new(programs.OrderBy(program => program.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(), complete, "");
+            return new(AppRemovalPolicy.WithoutHelpers(programs.OrderBy(program => program.Name, StringComparer.CurrentCultureIgnoreCase).ToArray()), complete, "");
+        }
+
+        private IReadOnlySet<string> helpers = new HashSet<string>();
+        /// <summary>Packages whose files live in another app's folder. If Windows cannot say, every package is listed.</summary>
+        private static HashSet<string> HelperPackages()
+        {
+            var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var package in new global::Windows.Management.Deployment.PackageManager().FindPackagesForUser(""))
+                    try { if (!string.IsNullOrEmpty(package.EffectiveExternalPath)) found.Add(@"MSIX\" + package.Id.FullName); }
+                    catch (Exception) { }
+            }
+            catch (Exception) { }
+            return found;
         }
 
         private InstalledProgram? Program(CatalogPackage package)
@@ -72,11 +88,12 @@ public sealed partial class StructuredWingetInventory
             bool removable = !exe || Has(PackageVersionMetadataField.SilentUninstallCommand) || Has(PackageVersionMetadataField.StandardUninstallCommand);
             bool Has(PackageVersionMetadataField field) { try { return !string.IsNullOrWhiteSpace(version.GetMetadata(field)); } catch (Exception) { return false; } }
             return new(id, name, Text(() => version.Version) ?? "", Field(PackageVersionMetadataField.PublisherDisplayName),
-                Field(PackageVersionMetadataField.InstalledScope).Equals("Machine", StringComparison.OrdinalIgnoreCase), removable);
+                Field(PackageVersionMetadataField.InstalledScope).Equals("Machine", StringComparison.OrdinalIgnoreCase), removable, helpers.Contains(id));
         }
 
         internal AppRemovalOutcome Uninstall(InstalledProgram program)
         {
+            helpers = HelperPackages();
             var same = FindInstalled(out _)?.Where(package => Program(package) == program).ToArray();
             if (same is not [var package] || connectedManager is not { } manager)
                 return new(false, false, same is { Length: > 1 } ? "Windows lists this app more than once, so MadClean cannot tell which to remove. Use Windows Settings."
