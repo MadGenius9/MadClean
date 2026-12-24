@@ -12,5 +12,9 @@
     "update-discovery-provider-contract": "The older WinGet text output has no recognized header on the runner. The structured query is checked separately.",
     "wua-offer-metadata-contract": "Only settles when Windows Update happens to offer the runner something."
   },
-  "pullRequestOnly": {}
+  "pullRequestOnly": {
+    "app-update-public-ui-contract": "Only runs on the default branch by design, so it is checked after merging.",
+    "app-package-metadata-public-ui-contract": "Only runs on the default branch by design, so it is checked after merging.",
+    "structured-winget-published-query-contract": "Only runs on the default branch by design, so it is checked after merging."
+  }
 }

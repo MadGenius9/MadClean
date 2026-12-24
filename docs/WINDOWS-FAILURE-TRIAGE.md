@@ -2,7 +2,7 @@
 
 ## How CI treats inconclusive checks
 
-`tools/windows_check_gate.py` decides whether the Windows checks job is green. Any failed check fails it. An inconclusive check also fails it unless it is listed, with a reason, in `tools/windows_known_inconclusive.json`. Accepted checks appear as a warning and stay inconclusive in the published report, so a green job is not proof that they passed. Remove an entry once its check passes reliably. Add one only when the runner cannot settle the check, never to hide a regression.
+`tools/windows_check_gate.py` decides whether the Windows checks job is green. Any failed check fails it. An inconclusive check also fails it unless it is listed, with a reason, in `tools/windows_known_inconclusive.json`. Accepted checks appear as a warning and stay inconclusive in the published report, so a green job is not proof that they passed. Remove an entry once its check passes reliably. Add one only when the runner cannot settle the check, never to hide a regression. Entries under `pullRequestOnly` cover the three online update checks, which refuse to run from a pull request. They must pass on the default branch, so look at that run after merging.
 
 Assessment: 2026-11-13, exact source `f7007946152105e10cbe9de13386a2f522505ce1`, hosted run `43322307377` attempt 1, immutable verification commit `51b59d6ea86db2dbd3dd5800fc024f714f0e7e40`. The preserved original-byte capture manifest SHA-256 is `f77fdfa64abb0b7a1391a257a1453de3b636437f5a27f0c059414e47c00dfb04`.
 
