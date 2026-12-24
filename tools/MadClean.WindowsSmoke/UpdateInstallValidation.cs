@@ -14,7 +14,7 @@ namespace MadClean.WindowsSmoke;
 internal static class UpdateInstallValidation
 {
     // One portable app and one with a normal silent installer.
-    private static readonly (string Id, string OldVersion)[] OldApps = [("jqlang.jq", "1.7.1"), ("Notepad++.Notepad++", "8.6.9")];
+    private static readonly string[] OldApps = ["jqlang.jq", "Notepad++.Notepad++"];
 
     internal static async Task<int> RunAsync()
     {
@@ -31,8 +31,11 @@ internal static class UpdateInstallValidation
         }
 
         string winget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "winget.exe");
-        foreach (var (id, version) in OldApps)
+        foreach (string id in OldApps)
         {
+            // WinGet drops old versions over time, so ask for the one published before the current one.
+            string? version = await PreviousVersionAsync(winget, id);
+            if (version == null) { Check($"setup {id}", false, "no earlier version is published"); continue; }
             using var setup = Process.Start(new ProcessStartInfo(winget, ["install", "--id", id, "--exact", "--version", version, "--source", "winget",
                 "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]) { UseShellExecute = false })!;
             await setup.WaitForExitAsync();
@@ -43,7 +46,7 @@ internal static class UpdateInstallValidation
         var scan = (await inventory.ReadObservedAsync(CancellationToken.None)).Result;
         var plan = UpdatePlan.Create(scan, null, new UpdateSkipList(Path.Combine(Path.GetTempPath(), "madclean-no-skips.json")), DateTimeOffset.UtcNow);
         var outcomes = new List<(AppUpdate App, AppUpgradeOutcome Outcome)>();
-        foreach (var (id, _) in OldApps)
+        foreach (string id in OldApps)
         {
             var app = plan.Apps.SingleOrDefault(app => app.Id == id);
             Check($"scan offers {id}", app != null, app == null ? $"not offered; scan {scan.State}" : $"{app.InstalledVersion} to {app.AvailableVersion}");
@@ -65,5 +68,16 @@ internal static class UpdateInstallValidation
         Check("driver route", report is { Stage: "NoRestorePoint" } or { Stage: "Finished", Items: [{ Outcome: "NotOffered" }] },
             report == null ? problem : $"{report.Stage}, {report.Items.Count} results");
         return passed ? 0 : 1;
+    }
+
+    private static async Task<string?> PreviousVersionAsync(string winget, string id)
+    {
+        using var list = Process.Start(new ProcessStartInfo(winget, ["show", "--id", id, "--exact", "--versions", "--source", "winget",
+            "--accept-source-agreements", "--disable-interactivity"]) { UseShellExecute = false, RedirectStandardOutput = true })!;
+        string output = await list.StandardOutput.ReadToEndAsync();
+        await list.WaitForExitAsync();
+        // Newest first, one per line, under a dashed rule.
+        return output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .SkipWhile(line => !line.StartsWith("---", StringComparison.Ordinal)).Skip(2).FirstOrDefault();
     }
 }
