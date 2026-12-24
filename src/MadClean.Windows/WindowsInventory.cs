@@ -67,26 +67,40 @@ public sealed class WindowsInventory : IComputerInventory
         foreach (var folder in new[] { Environment.SpecialFolder.Startup, Environment.SpecialFolder.CommonStartup })
         {
             token.ThrowIfCancellationRequested();
-            var path = Environment.GetFolderPath(folder);
             try
             {
-                if (!Path.IsPathFullyQualified(path)) { failures++; continue; }
-                // Directory.Exists hides ACL errors by returning false; inspect under the explicit catch instead.
-                if ((File.GetAttributes(path) & FileAttributes.Directory) == 0) { failures++; continue; }
-                if (HasReparseAncestor(path)) { failures++; continue; }
-                foreach (var file in Directory.EnumerateFiles(path))
+                var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+                if (!StartupFolderPolicy.IsSupportedRoot(path)) { failures++; continue; }
+                var chain = SystemToolTrustNative.LockDirectoryChain(path);
+                try
                 {
+                    var staged = new List<StartupEntry>();
+                    int observed = 0;
+                    bool partial = false;
+                    foreach (var file in new DirectoryInfo(path).EnumerateFiles())
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (++observed > StartupActionPolicy.MaximumInventoryEntries) { partial = true; break; }
+                        if (!StartupFolderPolicy.CanDisplay(file.Name, file.Attributes)) { partial = true; continue; }
+                        staged.Add(new(file.Name, folder.ToString(), "Unknown",
+                            "Protected Startup folder item. Target and enabled state were not verified."));
+                    }
                     token.ThrowIfCancellationRequested();
-                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
-                    entries.Add(new(Path.GetFileName(file), folder.ToString(), "Unknown", "Startup folder item; shortcut target and enabled state not verified."));
+                    SystemToolTrustNative.RecheckDirectoryChain(path, chain);
+                    if (partial) failures++;
+                    entries.AddRange(staged);
+                }
+                finally
+                {
+                    for (int index = chain.Count - 1; index >= 0; index--) chain[index].Dispose();
                 }
             }
-            catch (DirectoryNotFoundException) { /* A genuine absent Startup folder has no entries. */ }
-            catch (FileNotFoundException) { /* Folder vanished before enumeration. */ }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { failures++; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException
+                or Win32Exception or SystemToolTrustFailure or InvalidDataException or ArgumentException or NotSupportedException)
+            { failures++; }
         }
         return new CheckResult<StartupEntry>(failures > 0 ? CheckState.Partial : CheckState.Available,
-            $"Run/RunOnce (shared HKCU and both HKLM views) and Startup folders. Publishers unknown without verified targets. Scheduled tasks, services and packaged startup tasks are outside this inventory. {failures} sources inaccessible.", entries);
+            $"Run/RunOnce (shared HKCU and both HKLM views) and Startup folders. Publishers unknown without verified targets. Scheduled tasks, services and packaged startup tasks are outside this inventory. {failures} sources incomplete or inaccessible.", entries);
     }, token);
 
     public Task<CheckResult<DefenderInfo>> DefenderAsync(CancellationToken token) => QueryAsync(async () =>
@@ -164,13 +178,6 @@ public sealed class WindowsInventory : IComputerInventory
         // The scanner records the invalid scope as an issue; never fall back to CWD/Temp.
         return new(category, Path.IsPathFullyQualified(root) ? Path.Combine(root, "Temp") : string.Empty);
     }
-    private static bool HasReparseAncestor(string path)
-    {
-        for (DirectoryInfo? directory = new(path); directory != null; directory = directory.Parent)
-            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) return true;
-        return false;
-    }
-
     private const string DefenderScript = """
         $env:PSModulePath = [System.IO.Path]::Combine($PSHOME, 'Modules')
         $ErrorActionPreference = 'Stop'
@@ -244,6 +251,12 @@ public sealed class WindowsInventory : IComputerInventory
               if ($value -is [bool]) { return (Offer-Field 'Available' $value) }
               return (Offer-Field 'Unknown' $null)
             }
+            if ($kind -ceq 'Revision') {
+              $integer=$value -is [sbyte] -or $value -is [byte] -or $value -is [int16] -or $value -is [uint16] -or
+                  $value -is [int32] -or $value -is [uint32] -or $value -is [int64] -or $value -is [uint64]
+              if ($integer -and $value -ge 0 -and $value -le [int32]::MaxValue) { return (Offer-Field 'Available' ([int]$value)) }
+              return (Offer-Field 'Unknown' $null)
+            }
             if ($kind -ceq 'Enum') {
               $integer=$value -is [sbyte] -or $value -is [byte] -or $value -is [int16] -or $value -is [uint16] -or
                   $value -is [int32] -or $value -is [uint32] -or $value -is [int64] -or $value -is [uint64]
@@ -264,6 +277,24 @@ public sealed class WindowsInventory : IComputerInventory
           for ($i=0; $i -lt $count -and $i -lt 256; $i++) {
             $u=$result.Updates.Item($i)
             $type=[int]$u.Type
+            $identity=$u.Identity
+            $id=$identity.UpdateID
+            $identityMetadata=[pscustomobject]@{
+              Version=1
+              RevisionNumber=(Read-OfferField $identity 'RevisionNumber' 'Revision')
+              DriverHardwareID=(Offer-Field 'Unknown' $null)
+            }
+            if ($type -eq 1) {
+              $identityMetadata.DriverHardwareID=Offer-Field 'Unsupported' $null
+            } elseif ($type -eq 2) {
+              $hardwareID=Read-OfferField $u 'DriverHardwareID' 'String'
+              if ($hardwareID.State -ceq 'Available' -and
+                  ($hardwareID.Value.Trim().Equals('Unknown',[StringComparison]::OrdinalIgnoreCase) -or
+                   $hardwareID.Value.Trim().Equals('N/A',[StringComparison]::OrdinalIgnoreCase))) {
+                $hardwareID=Offer-Field 'Unknown' $null
+              }
+              $identityMetadata.DriverHardwareID=$hardwareID
+            }
             $class = $null
             $date = $null
             if ($type -eq 2) {
@@ -302,7 +333,7 @@ public sealed class WindowsInventory : IComputerInventory
             if ($reboot -isnot [bool]) { throw [InvalidOperationException]::new('Windows Update required reboot metadata unavailable.') }
             $description = [string]$u.Description
             if ($description.Length -gt 2048) { $description = $description.Substring(0, 2048) + ' [truncated]' }
-            $updates += [pscustomobject]@{Title=$u.Title; Type=$type; Id=$u.Identity.UpdateID; RebootRequired=$reboot; DriverClass=$class; DriverVerDate=$date; Description=$description; OfferMetadata=$metadata}
+            $updates += [pscustomobject]@{Title=$u.Title; Type=$type; Id=$id; RebootRequired=$reboot; DriverClass=$class; DriverVerDate=$date; Description=$description; OfferMetadata=$metadata; IdentityMetadata=$identityMetadata}
           }
           [pscustomobject]@{ResultCode=[int]$result.ResultCode; Truncated=$truncated; Updates=@($updates)} | ConvertTo-Json -Depth 8 -Compress
         } catch { exit 1 }

@@ -232,6 +232,19 @@ internal static class SystemToolTrustNative
         }
         catch { foreach (var handle in handles.AsEnumerable().Reverse()) handle.Dispose(); throw; }
     }
+    internal static void RecheckDirectoryChain(string directory, IReadOnlyList<SafeFileHandle> handles)
+    {
+        string? expected = directory;
+        for (int i = handles.Count - 1; i >= 0; i--)
+        {
+            if (expected == null) throw new InvalidDataException();
+            ValidateAttributes(handles[i], directory: true);
+            ValidateFinalPath(handles[i], expected);
+            expected = Path.GetDirectoryName(expected);
+        }
+        if (expected != null) throw new InvalidDataException();
+    }
+
     internal static SafeFileHandle OpenFile(string path)
     {
         var handle = CreateFile(path, 0x80000000, ShareRead, 0, OpenExisting, OpenReparsePoint | OpenNoRecall | 0x08000000, 0);

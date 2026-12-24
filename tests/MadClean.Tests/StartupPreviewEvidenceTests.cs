@@ -131,4 +131,90 @@ public sealed class StartupPreviewEvidenceTests
         Assert.False(Accept(Response(Preview() with { Permissions = null! })));
         Assert.False(StartupActionPolicy.ProductionMutationValidated);
     }
+
+    private static readonly StartupBackupSummary Backup = new(
+        "11111111111111111111111111111111", Target, Attempt.AddDays(-1), "Recorded");
+    private static StartupActionPreview RecoveryPreview() => Preview() with
+    {
+        Recovery = new(Backup.BackupId, Backup.CreatedUtc)
+    };
+
+    [Fact]
+    public void RegistrationAndRecoveryAreDistinctEvenForTheSameName()
+    {
+        var response = Response(RecoveryPreview());
+        Assert.True(StartupPreviewEvidence.IsConsistentRestore(response, Backup, Attempt, Receipt));
+        Assert.False(Accept(response));
+        Assert.False(StartupPreviewEvidence.IsConsistentRestore(Response(), Backup, Attempt, Receipt));
+        Assert.False(StartupPreviewEvidence.IsConsistentRestore(response, null, Attempt, Receipt));
+    }
+
+    [Fact]
+    public void AReplacementRecordOrDifferentSelectionCannotSupplyRecoveryEvidence()
+    {
+        var response = Response(RecoveryPreview());
+        foreach (var selection in new[]
+        {
+            Backup with { BackupId = "22222222222222222222222222222222" },
+            Backup with { CreatedUtc = Backup.CreatedUtc.AddTicks(1) },
+            Backup with { Reference = Target with { Source = StartupRegistrationSource.CurrentUserRunOnce } },
+            Backup with { Reference = Target with { ValueName = "Other" } }
+        })
+            Assert.False(StartupPreviewEvidence.IsConsistentRestore(response, selection, Attempt, Receipt));
+    }
+
+    [Fact]
+    public void RecoveryTimesMustBeUtcEvenWhenTheyRepresentTheSameInstant()
+    {
+        var other = Backup.CreatedUtc.ToOffset(TimeSpan.FromHours(1));
+        var response = Response(RecoveryPreview() with { Recovery = new(Backup.BackupId, other) });
+        Assert.False(StartupPreviewEvidence.IsConsistentRestore(response, Backup, Attempt, Receipt));
+        Assert.False(StartupPreviewEvidence.IsConsistentRestore(Response(RecoveryPreview()),
+            Backup with { CreatedUtc = other }, Attempt, Receipt));
+    }
+
+    [Fact]
+    public void MatchingButInvalidBackupMetadataCannotQualify()
+    {
+        foreach (var selection in new[]
+        {
+            Backup with { CreatedUtc = default },
+            Backup with { CreatedUtc = Attempt.AddTicks(1) },
+            Backup with { BackupId = Guid.Empty.ToString("N") },
+            Backup with { BackupId = "invalid" }
+        })
+        {
+            var response = Response(Preview() with { Recovery = new(selection.BackupId, selection.CreatedUtc) });
+            Assert.False(StartupPreviewEvidence.IsConsistentRestore(response, selection, Attempt, Receipt));
+        }
+    }
+
+    [Theory]
+    [InlineData(0x2028)]
+    [InlineData(0x2029)]
+    [InlineData(0xd800)]
+    [InlineData(0xdc00)]
+    [InlineData(0xe0001)]
+    public void BrokenTextAndInvisibleFormattingCannotDisguiseNamesOrEffects(int code)
+    {
+        var text = "Chosen" + (code <= 0xffff ? ((char)code).ToString() : char.ConvertFromUtf32(code)) + "Name";
+        var reference = Target with { ValueName = text };
+        Assert.False(Accept(Response(Preview() with { Reference = reference }), reference));
+        Assert.False(Accept(Response(Preview() with { ExactEffect = text })));
+    }
+
+    [Fact]
+    public void BackupDisplayRejectsDisguisedStateBeforeSelection()
+    {
+        Assert.True(StartupPreviewEvidence.IsValidBackup(Backup, Receipt));
+        Assert.False(StartupPreviewEvidence.IsValidBackup(Backup with { RecoveryState = "Recorded\u2028Restored" }, Receipt));
+        Assert.False(StartupPreviewEvidence.IsValidBackup(null, Receipt));
+    }
+
+    [Fact]
+    public void SupplementaryLettersArePreserved()
+    {
+        var reference = Target with { ValueName = "Chosen\U00010400" };
+        Assert.True(Accept(Response(Preview() with { Reference = reference }), reference));
+    }
 }

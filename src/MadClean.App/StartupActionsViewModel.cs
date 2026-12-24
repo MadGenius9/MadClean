@@ -134,8 +134,8 @@ public sealed partial class MainViewModel
         var received = DateTimeOffset.UtcNow;
         bool positive = result.State is CheckState.Available or CheckState.Partial;
         if (!Enum.IsDefined(result.State) || received < attempted || result.Items.Count > StartupActionPolicy.MaximumBackups ||
-            !positive && result.Items.Count != 0 || result.Items.Any(entry => entry == null ||
-                !StartupActionPolicy.IsValidReference(entry.Reference) || !StartupActionPolicy.IsOpaqueId(entry.BackupId)))
+            !positive && result.Items.Count != 0 || result.Items.Any(entry => !StartupPreviewEvidence.IsValidBackup(entry, received)) ||
+            result.Items.Select(entry => entry.BackupId).Distinct(StringComparer.Ordinal).Count() != result.Items.Count)
             throw new InvalidOperationException("Startup recovery response scope or state is inconsistent.");
         foreach (var entry in result.Items) StartupBackups.Add(entry);
         startupBackupReceivedUtc = received; startupBackupReading = false; startupBackupState = result.State;
@@ -171,7 +171,10 @@ public sealed partial class MainViewModel
         var received = DateTimeOffset.UtcNow;
         if (restore ? !ReferenceEquals(CurrentStartupBackup, backup) : !ReferenceEquals(CurrentStartupRegistration, registration))
         { StartupActionMessage = "Selection changed. No current preview was accepted; request a new preview for the current source row. No change occurred."; return CheckState.Cancelled; }
-        if (!StartupPreviewEvidence.IsConsistent(result, restore ? backup!.Reference : registration, attempted, received))
+        bool consistent = restore
+            ? StartupPreviewEvidence.IsConsistentRestore(result, backup, attempted, received)
+            : StartupPreviewEvidence.IsConsistent(result, registration, attempted, received);
+        if (!consistent)
         {
             var state = Enum.IsDefined(result.State) && result.State != CheckState.Available ? result.State : CheckState.Unknown;
             // Current provider failures use fixed text (or a numeric native code), never private command data.
@@ -179,7 +182,7 @@ public sealed partial class MainViewModel
             bool emptyFailure = Enum.IsDefined(result.State) && result.State == state && result.Items.Count == 0 &&
                 (state is CheckState.Unknown or CheckState.Unavailable or CheckState.Unsupported or CheckState.Failed or CheckState.Cancelled);
             string reason = emptyFailure && result.Message is { Length: > 0 and <= 1024 } message &&
-                !message.Any(character => char.IsControl(character) || char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.Format)
+                StartupActionPolicy.IsDisplayText(message, 1024)
                     ? message : "No consistent current metadata preview was accepted. Refresh the covered source, check permissions and select the row again.";
             StartupActionMessage = Stamp(state, reason + " No registration or recovery change occurred.");
             return state;

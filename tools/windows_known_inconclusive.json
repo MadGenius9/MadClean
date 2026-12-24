@@ -1,0 +1,20 @@
+{
+  "always": {
+    "defender-scan-history-contract": "The hosted runner reports no Defender scan timestamp.",
+    "wer-store-read-contract": "The runner's error-report stores return no readable key.",
+    "dism-powershell-capability-contract": "Module import fails under the probe's restricted PowerShell profile.",
+    "dism-builtin-import-control-contract": "Same restricted-profile import limit as the capability probe.",
+    "shortcut-rename-handle-probe": "Shortcut move research; the relative-directory rename returns Windows error 87 on the runner.",
+    "shortcut-mapped-write-witness": "Shortcut move research; Windows refuses the exclusive open while the mapped view is live.",
+    "shortcut-rename-cpp-control": "Shortcut move research; the independent C++ control returns the same error 87.",
+    "shortcut-rename-source-guard": "Shortcut move research; the held source folder conflicts with the rename.",
+    "shortcut-rename-destination-guard": "Shortcut move research; the held destination folder conflicts with the rename.",
+    "update-discovery-provider-contract": "The older WinGet text output has no recognized header on the runner. The structured query is checked separately.",
+    "wua-offer-metadata-contract": "Only settles when Windows Update happens to offer the runner something."
+  },
+  "pullRequestOnly": {
+    "app-update-public-ui-contract": "Only runs on the default branch by design, so it is checked after merging.",
+    "app-package-metadata-public-ui-contract": "Only runs on the default branch by design, so it is checked after merging.",
+    "structured-winget-published-query-contract": "Only runs on the default branch by design, so it is checked after merging."
+  }
+}

@@ -16,6 +16,20 @@ internal static class Program
             Console.Error.WriteLine("Unsupported: this harness requires Windows and WPF; no platform checks ran.");
             return 2;
         }
+        // Dedicated manually selected existing-only reader fixture. Mixed arguments
+        // refuse before the default smoke path; the leaf enforces its own exact CI scope.
+        if (args.Contains("--existing-journal-reader-qualification", StringComparer.Ordinal))
+            return args.Length == 1 ? ExistingJournalReaderQualification.Run() : 2;
+        // Explicit local neutral UI observation, independent of disposable CI qualification.
+        if (args.Length == 1 && args[0] == "--local-ui-validation")
+            return LocalUiValidation.Run();
+        // Separate local draft/binding observation only; never a repair qualification mode.
+        if (args.Length == 1 && args[0] == "--local-repair-review-validation")
+            return LocalUiValidation.RunRepairReview();
+        // This local read-only leaf cannot fall through into CI/provider/native fixtures,
+        // even when combined with another argument or a CI environment happens to exist.
+        if (args.Contains("--local-update-history-validation", StringComparer.Ordinal))
+            return args.Length == 1 ? LocalUpdateHistoryValidation.Run() : 2;
         if (Environment.GetEnvironmentVariable("MADCLEAN_WINDOWS_VALIDATION") != "1")
         {
             Console.Error.WriteLine("Not enabled: set MADCLEAN_WINDOWS_VALIDATION=1 only in a disposable Windows runner/VM.");

@@ -1,12 +1,22 @@
 name: Windows build and validation
 on:
   push:
-    branches: [main, feat/phase-one-foundation]
+    branches: [main, feat/phase-one-foundation, recovery/validated-20261112]
   pull_request:
   workflow_dispatch:
     inputs:
       prepare_package:
         description: Explicitly prepare a distribution ZIP (leave off during roadmap development)
+        required: false
+        default: false
+        type: boolean
+      qualify_recovery_msi_backend:
+        description: Recovery branch only - opt in to one fresh inert MSI backend test; public dispatcher must remain disabled
+        required: false
+        default: false
+        type: boolean
+      qualify_existing_journal_reader:
+        description: Recovery branch only - isolated existing-only synthetic reader fixture; no production actions or package
         required: false
         default: false
         type: boolean
@@ -17,6 +27,7 @@ permissions:
   contents: read
 jobs:
   build-test-package:
+    name: Build and unit tests
     runs-on: windows-latest
     timeout-minutes: 20
     outputs:
@@ -27,6 +38,16 @@ jobs:
       core_tests: ${{ steps.core_tests.outcome }}
       publish: ${{ steps.publish.outcome }}
     steps:
+      - name: Validate isolated reader selection before build or optional jobs
+        if: github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true
+        shell: pwsh
+        env:
+          READER_PACKAGE_SELECTED: ${{ inputs.prepare_package && '1' || '0' }}
+          READER_MSI_SELECTED: ${{ inputs.qualify_recovery_msi_backend && '1' || '0' }}
+        run: |
+          if ($env:GITHUB_REPOSITORY -cne 'MadGenius9/MadClean' -or $env:GITHUB_REF -cne 'refs/heads/recovery/validated-20261112' -or $env:READER_PACKAGE_SELECTED -cne '0' -or $env:READER_MSI_SELECTED -cne '0') {
+            throw 'The isolated reader selection requires the recovery ref and all packaging/MSI selections off.'
+          }
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         id: sdk
@@ -34,6 +55,8 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked dependencies
         id: restore
         run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
@@ -87,9 +110,11 @@ jobs:
           retention-days: 14
 
   windows-verification:
+    name: Windows runtime qualification
     needs: build-test-package
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true) }}
     runs-on: windows-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -99,12 +124,26 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked Windows validation dependencies
         run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
       - name: Build the development-only Windows harness
         run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
+      - name: Observe current neutral repair-review controls (no providers or actions)
+        continue-on-error: true
+        run: python tools/ci_command.py local-repair-review -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --local-repair-review-validation
+      - name: Observe bounded local Windows Update history (no online search or actions)
+        continue-on-error: true
+        run: python tools/ci_command.py local-update-history -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --local-update-history-validation
+      - name: Record installed SDK journal API reference fragments (metadata only)
+        continue-on-error: true
+        run: python tools/ci_command.py sdk-journal-reference -- python tools/inspect_journal_sdk.py
       - name: Compile WER ABI assertions against the installed Windows SDK (no execution)
         run: python tools/ci_command.py native-abi -- python tools/compile_wer_sdk.py
+      - name: Compile modern journal ABI assertions against the installed Windows SDK (no execution)
+        continue-on-error: true
+        run: python tools/ci_command.py journal-native-abi -- python tools/compile_journal_sdk.py
       - name: Compile development-only SDK shortcut control DLL (not packaged)
         run: python tools/ci_command.py shortcut-control -- python tools/compile_shortcut_control.py
       - name: Observe existing read-only update providers on the disposable runner
@@ -130,9 +169,13 @@ jobs:
       - name: Prepare owned self-contained executable for startup validation (no distribution)
         run: python tools/prepare_published_startup.py
       - name: Capture real WPF content and exercise isolated native fixtures
+        # The next step reads the report and decides; it also fails when no report was written.
+        continue-on-error: true
         env:
           MADCLEAN_WINDOWS_VALIDATION: '1'
         run: python tools/ci_command.py smoke -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build
+      - name: Fail on any failed or newly inconclusive Windows check
+        run: python tools/windows_check_gate.py
       - name: Preserve bounded native harness command logs
         uses: actions/upload-artifact@v7
         if: always()
@@ -150,12 +193,26 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  windows-msi-request:
+      - name: Preserve separate local UI, history and SDK observations
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: MadClean-local-observations-and-sdk-reference-${{ github.run_attempt }}
+          path: |
+            artifacts/local-repair-review-validation/
+            artifacts/local-update-history-validation/
+            artifacts/sdk-journal-reference/
+          if-no-files-found: warn
+          retention-days: 14
+
+  windows-existing-journal-reader:
+    name: Owned existing-only reader qualification (manual)
     needs: build-test-package
     if: >-
       ${{ success() && github.repository == 'MadGenius9/MadClean' &&
-          github.ref == 'refs/heads/feat/phase-one-foundation' &&
-          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+          github.ref == 'refs/heads/recovery/validated-20261112' &&
+          github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true &&
+          inputs.prepare_package != true && inputs.qualify_recovery_msi_backend != true }}
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -168,13 +225,56 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
       - name: Restore locked qualification dependencies
+        run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
+      - name: Build the separate existing-only qualification mode
+        run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
+      - name: Qualify only freshly owned existing-reader fixtures
+        timeout-minutes: 3
+        env:
+          MADCLEAN_EXISTING_READER_QUALIFICATION: '1'
+        run: python tools/ci_command.py existing-journal-reader -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --existing-journal-reader-qualification
+      - name: Preserve fixed qualification facts and bounded command logs
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: MadClean-existing-journal-reader-qualification-${{ github.run_attempt }}
+          path: |
+            artifacts/existing-journal-reader-qualification/report.json
+            artifacts/existing-journal-reader-qualification/report-timeout.json
+            artifacts/ci-logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  windows-msi-request:
+    needs: build-test-package
+    if: >-
+      ${{ success() && github.repository == 'MadGenius9/MadClean' &&
+          ((github.ref == 'refs/heads/feat/phase-one-foundation' &&
+            (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.ref == 'refs/heads/recovery/validated-20261112' &&
+            github.event_name == 'workflow_dispatch' && inputs.qualify_recovery_msi_backend == true)) }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
+      - name: Restore locked qualification dependencies
         run: dotnet restore MadClean.sln --locked-mode
       - name: Build the separate owned MSI qualification mode
         run: dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
-      - name: Qualify visible uninstall for one fresh inert owned product only
+      - name: Qualify one fresh inert owned MSI product
         env:
           MADCLEAN_WINDOWS_VALIDATION: '1'
           MADCLEAN_MSI_REQUEST_VALIDATION: '1'
+          MADCLEAN_MSI_BACKEND_ONLY_VALIDATION: ${{ github.ref == 'refs/heads/recovery/validated-20261112' && github.event_name == 'workflow_dispatch' && inputs.qualify_recovery_msi_backend == true && '1' || '0' }}
         run: dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --msi-request-validation
       - name: Preserve only fixed source-bound MSI qualification facts
         uses: actions/upload-artifact@v7
@@ -202,6 +302,8 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked recorded-status qualification dependencies
         run: dotnet restore MadClean.sln --locked-mode
       - name: Build the separate recorded component-store flag mode
@@ -237,6 +339,8 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked fresh-scan qualification dependencies
         run: dotnet restore MadClean.sln --locked-mode
       - name: Build the separate fresh component-store scan mode
@@ -272,6 +376,8 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked development dependencies
         run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
       - name: Build the development observer
@@ -309,6 +415,8 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages*.lock.json'
+      - name: Record the selected pinned .NET SDK
+        run: python tools/ci_command.py sdk -- dotnet --version
       - name: Restore locked client qualification dependencies
         run: dotnet restore MadClean.sln --locked-mode
       - name: Build the separate non-repair SFC client mode
@@ -328,11 +436,15 @@ jobs:
           retention-days: 14
 
   publish-verification:
-    needs: [build-test-package, windows-verification, windows-msi-request, windows-component-store-status, windows-component-store-scan, windows-app-update-published, windows-sfc-client]
+    name: Publish qualification evidence and summary
+    needs: [build-test-package, windows-verification, windows-existing-journal-reader, windows-msi-request, windows-component-store-status, windows-component-store-scan, windows-app-update-published, windows-sfc-client]
     if: >-
       ${{ always() && github.repository == 'MadGenius9/MadClean' &&
-          github.ref == 'refs/heads/feat/phase-one-foundation' &&
-          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+          (github.ref == 'refs/heads/feat/phase-one-foundation' ||
+           github.ref == 'refs/heads/recovery/validated-20261112') &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          (inputs.qualify_existing_journal_reader != true ||
+           (github.ref == 'refs/heads/recovery/validated-20261112' && needs.build-test-package.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -344,12 +456,13 @@ jobs:
           ref: ${{ github.sha }}
           path: source
           persist-credentials: false
-      - name: Check out only the dedicated private verification branch
+      - name: Check out only the dedicated verification branch
         uses: actions/checkout@v7
         with:
           ref: madclean-verification
           path: verification
       - name: Retrieve this run's scoped Windows evidence
+        if: inputs.qualify_existing_journal_reader != true
         id: windows_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -358,6 +471,7 @@ jobs:
           path: downloaded
           digest-mismatch: error
       - name: Retrieve this run's portable test evidence
+        if: inputs.qualify_existing_journal_reader != true
         id: core_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -366,6 +480,7 @@ jobs:
           path: downloaded-core
           digest-mismatch: error
       - name: Retrieve this run's bounded compiler/test diagnostics
+        if: inputs.qualify_existing_journal_reader != true
         id: command_logs
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -374,6 +489,7 @@ jobs:
           path: downloaded-logs
           digest-mismatch: error
       - name: Retrieve this run's bounded native harness diagnostics
+        if: inputs.qualify_existing_journal_reader != true
         id: native_logs
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -382,6 +498,7 @@ jobs:
           path: downloaded-native-logs
           digest-mismatch: error
       - name: Retrieve this run's separate owned MSI qualification facts
+        if: inputs.qualify_existing_journal_reader != true
         id: msi_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -390,6 +507,7 @@ jobs:
           path: downloaded-msi
           digest-mismatch: error
       - name: Retrieve this run's separate component-store status facts
+        if: inputs.qualify_existing_journal_reader != true
         id: component_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -398,6 +516,7 @@ jobs:
           path: downloaded-component-store
           digest-mismatch: error
       - name: Retrieve this run's separate fresh component-store scan facts
+        if: inputs.qualify_existing_journal_reader != true
         id: scan_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -406,6 +525,7 @@ jobs:
           path: downloaded-component-scan
           digest-mismatch: error
       - name: Retrieve this run's published MadClean update-query facts
+        if: inputs.qualify_existing_journal_reader != true
         id: published_app_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -414,6 +534,7 @@ jobs:
           path: downloaded-published-app
           digest-mismatch: error
       - name: Retrieve this run's separate SFC client lifecycle facts
+        if: inputs.qualify_existing_journal_reader != true
         id: sfc_client_evidence
         uses: actions/download-artifact@v8
         continue-on-error: true
@@ -421,8 +542,19 @@ jobs:
           name: MadClean-SFC-client-validation
           path: downloaded-sfc-client
           digest-mismatch: error
+      - name: Retrieve this run's separate local observations and SDK references
+        if: inputs.qualify_existing_journal_reader != true
+        id: local_observations
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: MadClean-local-observations-and-sdk-reference-${{ github.run_attempt }}
+          path: downloaded-local
+          digest-mismatch: error
       - name: Validate and publish only fixed, source-bound development evidence
+        if: inputs.qualify_existing_journal_reader != true
         env:
+          MADCLEAN_LOCAL_OBSERVATION_DOWNLOAD_RESULT: ${{ steps.local_observations.outcome }}
           MADCLEAN_SFC_CLIENT_RESULT: ${{ needs.windows-sfc-client.result }}
           MADCLEAN_SFC_CLIENT_DOWNLOAD_RESULT: ${{ steps.sfc_client_evidence.outcome }}
           MADCLEAN_PUBLISHED_APP_RESULT: ${{ needs.windows-app-update-published.result }}
@@ -473,3 +605,36 @@ jobs:
           --sfc-client-reports downloaded-sfc-client
           --sfc-client-download-result "$MADCLEAN_SFC_CLIENT_DOWNLOAD_RESULT"
           --sfc-client-result "$MADCLEAN_SFC_CLIENT_RESULT"
+          --local-observation-reports downloaded-local
+          --local-observation-download-result "$MADCLEAN_LOCAL_OBSERVATION_DOWNLOAD_RESULT"
+      - name: Retrieve only this run's isolated reader qualification artifact
+        if: inputs.qualify_existing_journal_reader == true
+        uses: actions/download-artifact@v8
+        with:
+          name: MadClean-existing-journal-reader-qualification-${{ github.run_attempt }}
+          path: downloaded-existing-reader
+          digest-mismatch: error
+      - name: Publish only fixed existing-reader facts without replacing ordinary verification
+        if: inputs.qualify_existing_journal_reader == true
+        env:
+          MADCLEAN_EXISTING_READER_QUALIFICATION: '1'
+        run: >-
+          python3 source/tools/publish_existing_reader_qualification.py
+          --verification-checkout verification
+          --report downloaded-existing-reader/existing-journal-reader-qualification/report.json
+          --fallback-report downloaded-existing-reader/existing-journal-reader-qualification/report-timeout.json
+          --push
+      - name: Explain build stages separately from Windows qualification
+        if: ${{ always() && inputs.qualify_existing_journal_reader != true }}
+        env:
+          SUMMARY_SOURCE: ${{ github.sha }}
+          SUMMARY_RUN: ${{ github.run_id }}
+          SUMMARY_ATTEMPT: ${{ github.run_attempt }}
+        run: >-
+          python3 source/tools/write_ci_readiness_summary.py
+          --latest verification/latest.json
+          --report verification/report.json
+          --source "$SUMMARY_SOURCE"
+          --run "$SUMMARY_RUN"
+          --attempt "$SUMMARY_ATTEMPT"
+          >> "$GITHUB_STEP_SUMMARY"

@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -63,8 +64,57 @@ class PublisherTests(unittest.TestCase):
     def test_complete_evidence_binds_real_files_and_changes_nothing_during_validation(self):
         _, summary, files = self.prepare()
         self.assertTrue(summary['passed'])
-        self.assertEqual(set(p.OWNED) - {"ci-diagnostics.json", "native-ci-diagnostics.json", "msi-request.json", "component-store.json", "component-scan.json", "published-app-update.json", "sfc-client.json"},set(files))
+        self.assertEqual(set(p.OWNED) - {"ci-diagnostics.json", "native-ci-diagnostics.json", "msi-request.json", "component-store.json", "component-scan.json", "published-app-update.json", "sfc-client.json", "local-repair-review.json", "local-update-history.json", "sdk-journal-reference.json"},set(files))
         self.assertFalse((self.root/'latest.json').exists())
+    def test_scoped_artifact_cannot_relabel_a_previous_attempt_or_another_run(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/windows.yml").read_text()
+        actions = re.findall(r"uses: actions/(upload|download)-artifact@[^\n]+\n((?: {8,}[^\n]*\n| *\n)*)", workflow)
+        scoped = []
+        for action, body in actions:
+            if "MadClean-local-observations-and-sdk-reference" not in body:
+                continue
+            names = re.findall(r"^ +name: ([^\n]+)$", body, re.MULTILINE)
+            self.assertEqual(["MadClean-local-observations-and-sdk-reference-${{ github.run_attempt }}"], names)
+            if action == "download":
+                self.assertNotRegex(body, r"(?m)^ +(?:run-id|repository|github-token):")
+                self.assertIn("digest-mismatch: error", body)
+            scoped.append(action)
+        self.assertEqual(["upload", "download"], scoped)
+
+    def test_scoped_observations_never_substitute_for_failed_general_evidence(self):
+        observations = {key: {"present": True, "reportedState": "passed", "originalReportSha256": "b"*64, "error": None}
+                        for key in ("localRepairReview", "localUpdateHistory", "sdkJournalReference")}
+        with patch.object(p.local_observation_evidence, "collect", return_value=(observations, {})) as collect:
+            _, summary, _ = p.prepare(self.root, self.download, "failure", "skipped", self.env,
+                local_observation_directory=self.download, local_observation_download_result="success")
+        self.assertFalse(summary["passed"])
+        self.assertFalse(summary["msiRequestQualified"])
+        self.assertFalse(summary["componentStoreScanBackendQualified"])
+        self.assertEqual(observations, summary["scopedObservations"])
+        collect.assert_called_once_with(self.download, (self.env["GITHUB_SHA"], "100", 1),
+                                        self.env["GITHUB_REF"], "success")
+
+    def test_missing_scoped_reports_do_not_discard_independent_core_and_window_evidence(self):
+        _, summary, files = p.prepare(self.root, self.download, "success", "success", self.env,
+            core_directory=self.download, local_observation_directory=self.download / "absent",
+            local_observation_download_result="success")
+        self.assertTrue(summary["passed"])
+        self.assertTrue(summary["coreTestsPresent"])
+        self.assertTrue(summary["reportPresent"])
+        self.assertTrue(all(not value["present"] for value in summary["scopedObservations"].values()))
+        self.assertNotIn("local-update-history.json", files)
+        self.assertIn("core-tests.json", files)
+
+    def test_publishing_without_optional_evidence_removes_stale_observations(self):
+        optional = ("local-repair-review.json", "local-update-history.json", "sdk-journal-reference.json")
+        for name in optional:
+            (self.root / name).write_text("TEST-ONLY historical observation")
+        root, _, files = self.prepare()
+        with patch.object(p, "git", return_value=""):
+            p.publish(root, files, self.env["GITHUB_SHA"])
+        self.assertTrue(all(not (self.root / name).exists() for name in optional))
+        self.assertTrue((self.root / "core-tests.json").exists())
+
     def test_another_existing_directory_cannot_impersonate_the_checkout_root(self):
         actual_git = p.git
         def altered_git(root,*arguments):
@@ -654,7 +704,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual('inconclusive', next(check for check in published['checks'] if check['name'] == 'ui-hardware-inventory-interaction')['state'])
 
     def test_standard_report_versions_are_closed_and_strictly_integer(self):
-        for value in (0, 8, True, '7', 7.0, None):
+        for value in (0, 9, True, '7', 7.0, None):
             with self.subTest(version=value):
                 self.report['formatVersion'] = value
                 self.save(); self.rejected()
@@ -691,6 +741,43 @@ class PublisherTests(unittest.TestCase):
         self.assertFalse(summary['passed'])
         self.assertEqual('inconclusive', next(check for check in json.loads(files['report.json'])['checks'] if check['name'] == 'app-package-metadata-public-ui-contract')['state'])
 
+    def test_v8_requires_fixed_defender_profile_evidence_for_a_pass(self):
+        self.report['formatVersion'] = 8
+        for name in ('structured-winget-discovery-contract', 'structured-winget-published-query-contract',
+                     'app-update-public-ui-contract', 'ui-sfc-preview-interaction',
+                     'ui-hardware-inventory-interaction', 'app-package-metadata-public-ui-contract'):
+            self.report['checks'].append({'name': name, 'state': 'passed', 'detail': 'TEST-ONLY earlier proof'})
+        self.save()
+        self.rejected()
+        profile = {'name': 'defender-custom-command-profile', 'state': 'passed', 'detail': 'profile=Unavailable'}
+        self.report['checks'].append(profile)
+        self.save()
+        self.rejected()
+
+        profile['detail'] = 'profile=ProfileObserved'
+        self.save()
+        _, summary, _ = self.prepare()
+        self.assertTrue(summary['passed'])
+
+        profile.update(state='inconclusive', detail='profile=ModuleNotAccepted')
+        self.report.update(passed=False, state='inconclusive')
+        self.save()
+        _, summary, files = self.prepare()
+        self.assertFalse(summary['passed'])
+        self.assertIn(profile, json.loads(files['report.json'])['checks'])
+
+        for marker in ('CommandLookupNotAccepted', 'CommandShapeNotAccepted', 'CommandBindingNotAccepted'):
+            with self.subTest(marker=marker):
+                profile.update(state='inconclusive', detail='profile=' + marker)
+                self.save()
+                _, summary, files = self.prepare()
+                self.assertFalse(summary['passed'])
+                self.assertIn(profile, json.loads(files['report.json'])['checks'])
+
+        profile['detail'] = 'private provider output'
+        self.save()
+        self.rejected()
+
     def test_passed_report_requires_same_query_winget_observation(self):
         self.report['checks'] = [check for check in self.report['checks'] if check['name'] != 'winget-query-observation-contract']
         self.save(); self.rejected()
@@ -704,6 +791,72 @@ class PublisherTests(unittest.TestCase):
     def test_fork_pull_request_and_other_branch_cannot_publish(self):
         for key,value in [('GITHUB_REPOSITORY','other/MadClean'),('GITHUB_EVENT_NAME','pull_request'),('GITHUB_REF','refs/heads/main')]:
             old=self.env[key]; self.env[key]=value; self.rejected(); self.env[key]=old
+    def test_only_two_exact_source_refs_are_accepted_and_retained_in_summary(self):
+        self.assertEqual({'refs/heads/feat/phase-one-foundation', 'refs/heads/recovery/validated-20261112'}, set(p.SOURCE_REFS))
+        marker = (self.root/'verification-manifest.json').read_bytes()
+        for source_ref in sorted(p.SOURCE_REFS):
+            for event in ('push', 'workflow_dispatch'):
+                with self.subTest(source_ref=source_ref, event=event):
+                    self.env.update(GITHUB_REF=source_ref, GITHUB_EVENT_NAME=event)
+                    _, summary, files = self.prepare()
+                    self.assertEqual(source_ref, summary['sourceRef'])
+                    self.assertEqual(source_ref, json.loads(files['latest.json'])['sourceRef'])
+                    self.assertEqual(('a'*40, '100', 1), (summary['sourceCommit'], summary['runId'], summary['runAttempt']))
+                    self.assertTrue(summary['passed'])
+                    self.assertEqual(marker, (self.root/'verification-manifest.json').read_bytes())
+    def test_recovery_prefix_suffix_tags_and_pull_request_contexts_are_not_authority(self):
+        for source_ref in ('refs/heads/recovery/validated-20261112-extra', 'refs/heads/recovery/validated-20261112/child',
+                           'recovery/validated-20261112', 'refs/tags/recovery/validated-20261112',
+                           'refs/pull/1/merge', 'refs/heads/recovery/other', 'refs/heads/main'):
+            with self.subTest(source_ref=source_ref):
+                self.env['GITHUB_REF'] = source_ref
+                self.rejected()
+        self.env['GITHUB_REF'] = 'refs/heads/recovery/validated-20261112'
+        for key, value in (('GITHUB_REPOSITORY', 'fork/MadClean'), ('GITHUB_EVENT_NAME', 'pull_request_target'),
+                           ('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_EVENT_NAME', 'workflow_run')):
+            with self.subTest(key=key, value=value):
+                old = self.env[key]
+                self.env[key] = value
+                self.rejected()
+                self.env[key] = old
+    def test_recovery_still_requires_matching_source_run_and_attempt(self):
+        self.env['GITHUB_REF'] = 'refs/heads/recovery/validated-20261112'
+        for field, value in (('sourceCommit', 'b'*40), ('runId', '101'), ('runAttempt', 2)):
+            with self.subTest(field=field):
+                old = self.report[field]
+                self.report[field] = value
+                self.save()
+                self.rejected()
+                self.report[field] = old
+    def test_recovery_does_not_read_or_qualify_skipped_native_reports(self):
+        self.env['GITHUB_REF'] = 'refs/heads/recovery/validated-20261112'
+        with patch.object(p, 'validate_msi_report', side_effect=AssertionError('must not read')),\
+             patch.object(p.component_store_evidence, 'collect', side_effect=AssertionError('must not read')),\
+             patch.object(p.published_app_update_evidence, 'collect', side_effect=AssertionError('must not read')),\
+             patch.object(p.sfc_client_evidence, 'collect', side_effect=AssertionError('must not read')):
+            _, summary, files = p.prepare(self.root, self.download, 'success', 'success', self.env,
+                core_directory=self.download, msi_directory=self.download, component_directory=self.download,
+                scan_directory=self.download, published_app_directory=self.download, sfc_client_directory=self.download)
+        for prefix in ('msiRequest', 'componentStoreStatus', 'componentStoreScan', 'publishedAppUpdate', 'sfcClientLifecycle'):
+            self.assertEqual('skipped', summary[prefix + 'Result'])
+            self.assertFalse(summary[prefix + 'ReportPresent'])
+        for key in ('msiRequestQualified', 'msiRequestPublicUiQualified', 'componentStoreStatusQualified',
+                    'componentStoreScanBackendQualified', 'componentStoreScanPublicUiQualified',
+                    'publishedAppUpdateQualified', 'sfcClientLifecycleQualified', 'sfcClientPublicUiQualified'):
+            self.assertFalse(summary[key])
+        self.assertFalse({'msi-request.json', 'component-store.json', 'component-scan.json',
+                          'published-app-update.json', 'sfc-client.json'} & set(files))
+    def test_recovery_retains_existing_destination_marker_and_global_run_ordering(self):
+        self.env['GITHUB_REF'] = 'refs/heads/recovery/validated-20261112'
+        marker = self.root/'verification-manifest.json'
+        original = marker.read_bytes()
+        marker.write_text(json.dumps({'formatVersion': 1, 'purpose': 'MadClean Windows validation',
+                                      'sourceBranch': 'recovery/validated-20261112'}))
+        self.rejected()
+        marker.write_bytes(original)
+        (self.root/'latest.json').write_text(json.dumps({'formatVersion': 1, 'runId': '101', 'runAttempt': 1,
+                                                       'sourceRef': p.SOURCE_REF}))
+        self.rejected()
     def test_digest_mismatch_is_rejected_without_copying_untrusted_image(self):
         (self.download/p.IMAGES[0]).write_bytes(png()+b'changed'); self.rejected()
     def test_matching_hash_does_not_hide_corrupt_png_chunks(self):

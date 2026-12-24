@@ -68,6 +68,13 @@ internal static partial class NativeFixtures
                     result.NtCollisionStatus is < 0 &&
                     (result.CompletionNtStatusObserved ? result.CompletionNtStatus : result.ImmediateNtStatus) == result.NtCollisionStatus &&
                     result.NtSetupWin32Error is null or 0);
+            if (ntControl && guardProfile == ShortcutRenameGuardProfile.Baseline)
+            {
+                const string journal = "shortcut-recovery-journal";
+                if (renameProof && result.JournalVerified && result.State is CheckState.Available or CheckState.Partial)
+                    report.Pass(journal, "Four flushed stages matched the held object and directory identities. Reopened journal verified after restore and owned teardown confirmed. Crash recovery remains unverified.");
+                else report.Unknown(journal, "The complete owned journal, rename cycle and teardown were not established.");
+            }
             if (result.State == CheckState.Available && !renameProof)
             {
                 report.Fail(rename, detail + "A claimed positive result lacked actual move/restore/identity/bytes/target/teardown evidence.");

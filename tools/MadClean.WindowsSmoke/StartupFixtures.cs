@@ -43,12 +43,15 @@ internal static partial class NativeFixtures
             StartupActionPreview? firstPreview = null;
             foreach (var item in new[] { (Reference: run, Kind: "REG_SZ", Bytes: runBytes.Length), (Reference: once, Kind: "REG_EXPAND_SZ", Bytes: onceBytes.Length) })
             {
+                var attempted = DateTimeOffset.UtcNow;
                 var result = Query(ct => actions.PreviewDisableAsync(item.Reference, ct), token);
+                var received = DateTimeOffset.UtcNow;
                 if (result.State != CheckState.Available)
                     throw new StartupFixtureInconclusive("Read-only preview returned " + result.State + ". " + BoundedReason(result.Message, 420));
                 if (result.Items.Count != 1) throw new SmokeAssertionException("startup-fixture-preview-count");
                 var preview = result.Items[0];
-                if (preview.Reference != item.Reference || preview.ValueKind != item.Kind || preview.ByteCount != item.Bytes ||
+                if (!StartupPreviewEvidence.IsConsistent(result, item.Reference, attempted, received) ||
+                    preview.Reference != item.Reference || preview.ValueKind != item.Kind || preview.ByteCount != item.Bytes ||
                     !StartupActionPolicy.IsOpaqueId(preview.Token) || string.IsNullOrWhiteSpace(preview.ExactEffect) ||
                     string.IsNullOrWhiteSpace(preview.Permissions) || string.IsNullOrWhiteSpace(preview.RecoveryLimits))
                     throw new SmokeAssertionException("startup-fixture-preview-metadata");

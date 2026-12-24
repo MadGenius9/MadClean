@@ -49,3 +49,23 @@ Native fixtures should verify real inventory and selected type/byte previews, ma
 - [RegOpenCurrentUser profile behavior](https://learn.microsoft.com/windows/win32/api/winreg/nf-winreg-regopencurrentuser)
 
 Current official documentation research in [STARTUP-BINDING-RESEARCH.md](STARTUP-BINDING-RESEARCH.md) confirms that RegOpenKeyTransacted accepts an existing ordinary handle with a NULL/empty subkey. The missing OPEN_LINK option alone therefore does not establish that enlistment is impossible. Exact source/link/namespace race binding and durable recovery proof remain unresolved; no production mutation gate is weakened by that research.
+
+## Selected recovery record checks
+
+The recovery table shows creation time in UTC to help distinguish records for the same registration. Before displaying the list the app checks for duplicate or invalid IDs, invalid timestamps and unsupported text. Names, effects and recovery states reject malformed UTF-16, control and formatting characters, and line or paragraph separators. Valid supplementary letters remain supported.
+
+The preview carries the backup ID and creation time from the reread journal and matching backup. Both must match the selected row along with the exact source and name. Registration previews reject any recovery identity. Identifiers stay out of the display. Matching metadata cannot prove authorship, an unchanged underlying object or permission to restore. The hosted disposable registry fixture checks registration preview consistency only. Recovery identity mismatches are exercised in portable tests.
+
+## Startup folder inventory and shortcut recovery boundaries
+
+The names-only inventory requests the user and common Startup paths without creating them. Each supported local directory chain stays open during enumeration and is checked again before publishing the staged rows. Missing or inaccessible paths, unsupported attributes, unsafe names and more than 2,048 files per folder make coverage partial. The inventory never resolves shortcut targets or changes startup entries. These observations cannot establish continued path identity or enabled state.
+
+The separate disposable shortcut experiment now brackets the bounded byte comparison with exact path and single-link identity observations before moving and before restoring. After a failed rename it must verify the previous location again before allowing normal teardown. A successful rename requires the new location. Disagreement retains the fixture for review. This preserves the existing parent guards, no-overwrite requirement and independent backend outcomes. The experiment excludes personal Startup entries and does not implement durable crash recovery.
+
+## Owned shortcut journal and parent protection
+
+The baseline NT experiment creates one exclusive journal in its freshly marked disposable child directory. Its bounded header binds an operation ID, volume, source and destination directory IDs and shortcut ID. No paths or commands are stored. The worker rechecks every held parent against its original volume and directory ID, attributes and final path. The sharing profiles remain independent and unchanged.
+
+The four ordered records are move intent, verified move, restore intent and verified restore. Each append requires the preceding exact prefix, a disk flush and readback. Final verification reopens the same journal by identity. A journal error or interruption before verification retains the owned scope. There is no automatic retry or replay. A truncated record cannot establish the next stage. A prefix ending at a valid boundary cannot distinguish later loss from an earlier stop.
+
+This development check does not establish atomicity, crash durability, origin authentication, a private production store or compatibility with the stricter parent sharing profiles. Real Startup entries remain excluded.

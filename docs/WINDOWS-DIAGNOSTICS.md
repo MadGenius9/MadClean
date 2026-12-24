@@ -4,6 +4,12 @@
 
 The goal is an evidence-based system-health report explaining observed symptoms and their limits. There is no scalar health score, generic “PC needs repair” diagnosis, arbitrary DLL download, registry-cleaner recommendation or unsupported speed/repair promise.
 
+### UTC evidence and local display
+
+Event/WER detail windows, individual event first/last observations, retained whole-log bounds, WER creation/count observations and session source request/completion details now include UTC plus a local representation with a numeric offset and time-zone ID. The offset is computed for each actual instant: repeated autumn clock times remain distinguishable, and spring transitions do not invent a time in the skipped hour. Tables retain their explicit UTC headings. Window endpoints stay start-inclusive/end-exclusive; a seven-day UTC query does not become seven local calendar days.
+
+The pure formatter accepts an explicit zone and performs no provider/network/file query. Null/default observations remain Unknown. Unsafe zone labels or conversions outside the representable local date range retain UTC with local Unknown rather than a clamped date. Display conversion does not verify the computer's clock, incident uniqueness, provider freshness or complete history. No additional Windows data, health assessment, action or polling is added. Formatting boundary tests are portable; Windows layout and actual configured-zone rendering still need manual validation.
+
 ### Changing a range during a read
 
 Event and WER reads each retain their selected number of days and the shared range generation from the moment the request starts. Changing the range immediately invalidates both views. A result or error from the old generation cannot repopulate findings, coverage, recurrence, WER references or count text under the new range—even when the user changes away and back before the original read returns. The range selector remains usable during a read; read commands remain busy-gated. The new range stays unchecked until explicitly requested.
@@ -119,3 +125,11 @@ Actual source218460e/run41447715297 (immutable evidencea1f92c57f9860143bde14b30f
 
 
 At source60b9a84/immutable634397ea/run42337639573 the actual pending event read, enabled selector away/back changes and returned-response discard passed. TerminalCancelled qualified that returned-response branch only. The genuine stale references were refused; current range remained Unknown. Stale-error suppression and the WER race were not observed. These source-specific facts do not establish every timing, native completion, physical input or system health.
+
+### Range-safe result publication (2026-11-17)
+
+Event and WER readers previously checked the selected-range generation once after awaiting their provider. A collection/property notification could reenter the range setter during publication, clear the old report, then let the old publisher resume writing rows, coverage, windows or summaries into the new selection. The App now checks the captured generation before and after each observable mutation, including initial/reset/error paths and channel/recurrence publication. A stale or throwing publisher stays stopped; failure cleanup gets a fresh fence bound to the original generation. Range reset itself stops if a newer reset reenters it. Finding/channel details also require current-generation membership; repeated-only finding selection checks the actual predicate before relying on a cached view.
+
+This is a presentation fence, not provider cancellation or an atomic UI transaction. The original provider task is still awaited/owned through settlement; changing the range discards publication, not native work. Already-delivered notifications are not rolled back, and arbitrary external collection mutation or cross-thread UI use is not qualified. Portable tests exercise the real source-linked fence with ObservableCollection/property callbacks; they do not execute WPF/MainViewModel or establish native/provider behavior.
+
+Independent combined source review found no blocking issue. Final Release solution build passed with zero warnings/errors; Core 2,702 passed/one Windows-only skipped (12 new reentrancy cases), Python 367 passed/one skipped. Logs/TRX are preserved separately as `diagnostic-publication-*` recovery evidence. Current Windows populated-range/filter/rendering tests remain outstanding. No native fixture, maintenance operation, gate or reviewed-proposal authorization changed.

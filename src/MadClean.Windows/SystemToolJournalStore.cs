@@ -183,6 +183,65 @@ internal sealed class SystemToolJournalStore : IDisposable
         if (!GetVolumeInformationByHandleW(volume, null, 0, out _, out _, out uint flags, null, 0)) throw Native();
         if ((flags & 8) == 0) throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.PersistentAclUnavailable);
     }
+    // Used only by the closed relative-file candidate after same-handle qualification.
+    // The native frame owns the raw child and publishes this stream into its own
+    // slot before allocating a store. No path is opened and no handle is transferred.
+    internal static SystemToolJournalStore AdoptQualifiedRelativeLifecycleFile(SafeFileHandle handle,
+        SafeFileHandle parent, bool created, bool readOnly, out FileStream stream)
+    {
+        if (!WindowsSystemToolJournalRelativeFile.NativeCandidateExecutionValidated)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        return AdoptQualifiedLifecycleMechanics(handle, parent, created, readOnly, out stream);
+    }
+    // The modern fixed sample must supply its actual registered frame's one-shot
+    // attachment. This does not relax the separate old Nt candidate boundary above.
+    internal static SystemToolJournalStore AdoptQualifiedModernLifecycleFile(
+        WindowsModernOwnedJournalSample.LifecycleAttachment attachment, out FileStream stream)
+    {
+        if (!WindowsModernOwnedJournalSample.ExecutionValidated)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        if (!attachment.TryClaim(out var handle, out var parent, out bool created, out bool readOnly))
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        return AdoptQualifiedLifecycleMechanics(handle, parent, created, readOnly, out stream);
+    }
+    // Separate owned existing-only qualification, never the ordinary modern/Nt guard.
+    // The actual private frame must supply its phase/thread-bound one-shot attachment.
+    internal static SystemToolJournalStore AdoptQualifiedExistingFixtureLifecycleFile(
+        WindowsModernOwnedJournalSample.LifecycleAttachment attachment, out FileStream stream)
+    {
+        if (!attachment.TryClaimQualifiedExisting(out var handle, out var parent))
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        return AdoptQualifiedLifecycleMechanics(handle, parent, false, true, out stream);
+    }
+    private static SystemToolJournalStore AdoptQualifiedLifecycleMechanics(SafeFileHandle handle,
+        SafeFileHandle parent, bool created, bool readOnly, out FileStream stream)
+    {
+        if (HasUncertainCleanup || handle.IsInvalid || handle.IsClosed || parent.IsInvalid || parent.IsClosed || created && readOnly)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        stream = new FileStream(handle, readOnly ? FileAccess.Read : FileAccess.ReadWrite, 4096, false);
+        return new(stream, parent, [], created, SystemToolJournalFixtureCase.Lifecycle) { readOnly = readOnly };
+    }
+    internal static nint CreateRelativeFileDescriptor(string sid)
+    {
+        if (!WindowsSystemToolJournalRelativeFile.NativeCandidateExecutionValidated)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        return Descriptor(sid, false);
+    }
+    internal static bool ReleaseRelativeFileDescriptor(nint descriptor)
+    {
+        if (!WindowsSystemToolJournalRelativeFile.NativeCandidateExecutionValidated || HasUncertainCleanup) return false;
+        FreeDescriptor(descriptor);
+        return !HasUncertainCleanup;
+    }
+    internal static (ulong Volume, ulong Low, ulong High) RelativeFileIdentity(SafeFileHandle handle)
+    {
+        if (!WindowsSystemToolJournalRelativeFile.NativeCandidateExecutionValidated)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.ScopeUnsupported);
+        if (!GetIdentity(handle, 18, out var identity, 24)) throw Native();
+        if (identity.Low == 0 && identity.High == 0)
+            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.UnsafeObject);
+        return (identity.Volume, identity.Low, identity.High);
+    }
     internal static void VerifyFixedLocalPath(string path)
     {
         string? root = Path.GetPathRoot(path);
@@ -366,15 +425,42 @@ internal sealed class SystemToolJournalStore : IDisposable
     }
     private static SecurityAttributes Attributes(nint descriptor) => new() { Length = 24, Descriptor = descriptor, Inherit = 0 };
 
+    // Namespace exclusion snapshot only. It neither grants creation rights nor replaces
+    // the stricter protected user+SYSTEM descriptor required for private store objects.
+    internal static void VerifyCreationParentSecurity(SafeFileHandle handle, string sid)
+    {
+        nint descriptor = ReadOwnedSecurityDescriptor(handle);
+        try
+        {
+            if (descriptor == 0 || !IsValidSecurityDescriptor(descriptor)) throw Security();
+            uint length = GetSecurityDescriptorLength(descriptor);
+            if (length is < 20 or > 65536) throw Security();
+            byte[] bytes = new byte[length];
+            try
+            {
+                Marshal.Copy(descriptor, bytes, 0, bytes.Length);
+                var security = new RawSecurityDescriptor(bytes, 0);
+                var acl = security.DiscretionaryAcl;
+                if (acl == null || acl.Count is < 1 or > JournalCreationParentSecurity.MaximumAces) throw Security();
+                var entries = new JournalParentAce[acl.Count];
+                for (int i = 0; i < entries.Length; i++)
+                {
+                    if (acl[i] is CommonAce ace && !ace.IsCallback && ace.AceQualifier == AceQualifier.AccessAllowed)
+                        entries[i] = new(JournalParentAceKind.OrdinaryAllow, ace.SecurityIdentifier.Value, ace.AccessMask, (int)ace.AceFlags);
+                    else throw Security();
+                }
+                if (!JournalCreationParentSecurity.IsSupported(security.Owner?.Value, sid,
+                    (security.ControlFlags & ControlFlags.DiscretionaryAclPresent) != 0, entries)) throw Security();
+            }
+            finally { Array.Clear(bytes); }
+        }
+        finally { FreeDescriptor(descriptor); }
+        if (HasUncertainCleanup) throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.CleanupUncertain);
+    }
+
     internal static void VerifyPrivateSecurity(SafeFileHandle handle, string sid, bool directory)
     {
-        if (HasUncertainCleanup) throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.CleanupUncertain);
-        uint code = GetSecurityInfo(handle, 1, 5, 0, 0, 0, 0, out nint descriptor);
-        if (code != 0)
-        {
-            if (descriptor != 0) FreeDescriptor(descriptor);
-            throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.NativeUnavailable, unchecked((int)code));
-        }
+        nint descriptor = ReadOwnedSecurityDescriptor(handle);
         try
         {
             if (descriptor == 0 || !IsValidSecurityDescriptor(descriptor)) throw Security();
@@ -403,6 +489,20 @@ internal sealed class SystemToolJournalStore : IDisposable
         }
         finally { FreeDescriptor(descriptor); }
         if (HasUncertainCleanup) throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.CleanupUncertain);
+    }
+
+    private static nint ReadOwnedSecurityDescriptor(SafeFileHandle handle)
+    {
+        if (HasUncertainCleanup) throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.CleanupUncertain);
+        uint code = GetSecurityInfo(handle, 1, 5, 0, 0, 0, 0, out nint descriptor);
+        if (code == 0) return descriptor;
+        // Treat only a successful call as a known allocation we may inspect/free.
+        // A nonzero failed output is opaque: keep it without dereference or LocalFree.
+        if (descriptor != 0)
+        {
+            lock (CleanupSync) { Volatile.Write(ref cleanupUncertain, 1); RetainedDescriptors.Add(descriptor); }
+        }
+        throw new SystemToolJournalStoreFailure(SystemToolJournalStoreReason.NativeUnavailable, unchecked((int)code));
     }
 
     internal static SafeFileHandle Open(string path, uint access, uint share, bool directory, uint extra = 0)
@@ -434,7 +534,8 @@ internal sealed class SystemToolJournalStore : IDisposable
     {
         if (descriptor == 0) return;
         if (LocalFree(descriptor) == 0) return;
-        lock (CleanupSync) { RetainedDescriptors.Add(descriptor); Volatile.Write(ref cleanupUncertain, 1); }
+        // Latch before the managed list may allocate, including under memory pressure.
+        lock (CleanupSync) { Volatile.Write(ref cleanupUncertain, 1); RetainedDescriptors.Add(descriptor); }
     }
     internal static void DisposeChecked(IDisposable? value)
     {

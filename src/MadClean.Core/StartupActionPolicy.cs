@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Text;
 
 namespace MadClean.Core;
 
@@ -20,9 +21,21 @@ public static class StartupActionPolicy
     public const string FixtureRegistryPrefix = @"Software\MadClean.WindowsSmoke\";
 
     public static bool IsValidReference(StartupRegistrationReference? reference) => reference != null &&
-        SourceSubkey(reference.Source) != null && !string.IsNullOrWhiteSpace(reference.ValueName) &&
-        reference.ValueName.Length <= MaximumValueNameCharacters &&
-        !reference.ValueName.Any(character => char.IsControl(character) || char.GetUnicodeCategory(character) == UnicodeCategory.Format);
+        SourceSubkey(reference.Source) != null && IsDisplayText(reference.ValueName, MaximumValueNameCharacters);
+
+    public static bool IsDisplayText(string? value, int limit)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > limit) return false;
+        for (int i = 0; i < value.Length;)
+        {
+            if (!Rune.TryGetRuneAt(value, i, out var rune) ||
+                Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format
+                    or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+                return false;
+            i += rune.Utf16SequenceLength;
+        }
+        return true;
+    }
 
     public static string? SourceSubkey(StartupRegistrationSource source) => source switch
     {
