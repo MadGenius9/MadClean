@@ -17,11 +17,15 @@ Implemented so far: item 1. **Scan and update** (`UpdateInstallViewModel`) is th
 - Drivers go through `DriverUpdateInstaller`: one administrator copy of MadClean per run, accepting only Windows Update IDs. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
 - `--update-install-validation` proves this on a disposable GitHub runner. It cannot prove a real driver install or restore point there; only the owner's PC can.
 
-Item 2, cleaning part: `JunkCleaner` is the only code that removes files, always after a preview and a Yes on the Cleanup page.
+Item 2, cleaning part: `JunkCleaner` is the only code that removes files, after a preview and a Yes on the Cleanup page, or on the schedule the owner saved there.
 - Temp files go to the Recycle Bin (`ShellRecycler`) and only if unchanged since the preview. Browser data is deleted for good.
 - Browser files come from fixed names in `BrowserProfile`. Never add password, bookmark or settings files; the never-remove list is a second guard. Firefox history shares a file with bookmarks, so it is not cleaned.
 - A running browser is left alone. The older cleanup worksheets stay read-only.
 - `--junk-cleaning-validation` proves this on a disposable GitHub runner, in a folder it makes itself.
+
+Item 2, schedule part: `ScheduledCleaning` owns the one Windows task MadClean creates, and only when the owner saves a schedule.
+- The task runs MadClean itself with ordinary rights while the owner is signed in. Its arguments name the kinds to clean; an unfamiliar list cleans nothing. Exclusions and every `JunkCleaner` rule still apply.
+- History and cookies start unticked. `--clean-schedule-validation` has Windows run a real task on a disposable GitHub runner.
 
 Item 2, startup part: `StartupSwitches` is the only code that turns startup programs on or off.
 - It changes only the StartupApproved record that Task Manager uses, never the Run value or shortcut. Entries for everyone go through one administrator copy of MadClean.

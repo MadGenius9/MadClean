@@ -36,6 +36,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         InitializeMadCleanUpdates();
         InitializeUpdateInstall();
         InitializeJunkCleaning();
+        InitializeCleanSchedule();
         InitializeStartupSwitches();
         InitializeAppRemoval();
         InitializeDiscovery();

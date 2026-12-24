@@ -211,6 +211,7 @@
                             </Grid.RowDefinitions>
                             <StackPanel>
                                 <views:JunkCleaningView/>
+                                <views:CleanScheduleView/>
                                 <TextBlock Text="Detailed temp file preview" Style="{StaticResource SectionTitle}"/>
                                 <ScrollViewer MaxHeight="78" VerticalScrollBarVisibility="Auto">
                                     <TextBlock Text="{Binding CleanupMessage}" Style="{StaticResource Caption}"/>

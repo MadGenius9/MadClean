@@ -226,6 +226,8 @@ jobs:
         run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
       - name: Clean a made-up temp folder and browser profile
         run: python tools/ci_command.py junk-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --junk-cleaning-validation
+      - name: Save, run and remove a cleaning schedule
+        run: python tools/ci_command.py clean-schedule -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --clean-schedule-validation
       - name: Turn startup entries off and on again
         run: python tools/ci_command.py startup-switch -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --startup-switch-validation
       - name: Update two old apps and exercise the administrator driver route

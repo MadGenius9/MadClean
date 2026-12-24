@@ -10,6 +10,8 @@ Hardware planning can also [attach the existing detected inventory](docs/HARDWAR
 
 **Clean this PC** on the Cleanup page finds temp files older than 7 days and browser cache, history and cookies. You choose what goes and confirm. Temp files go to the Recycle Bin; browser data is deleted for good. Saved passwords, bookmarks and settings are never touched.
 
+**Clean automatically** on the Cleanup page does the same on a day and time you choose, through one Windows task that you can turn off there. Keep MadClean in a permanent folder, because the task points to it.
+
 **Startup programs** on the Startup page turns sign-in programs on and off with the same switch as Task Manager. Nothing is uninstalled or deleted.
 
 **Uninstall an app** on the Installed apps page lists what is installed and runs the app's own uninstaller after you confirm. It then checks that Windows no longer lists the app, and keeps a record in `%LocalAppData%\MadClean\uninstall-history.jsonl`.
