@@ -65,8 +65,13 @@ def evaluate(report, command, known, *, source, run, attempt):
         raise GateError("Harness exit code contradicts its report.")
     failed = sorted(name for name, found in states.items() if "failed" in found)
     unsettled = {name for name, found in states.items() if "inconclusive" in found}
-    problems = [f"Failed: {name}" for name in failed]
-    problems += [f"Newly inconclusive: {name}" for name in sorted(unsettled - known)]
+    def reason(name, state):
+        """The harness's own bounded detail, on one line, so the log says why and not just what."""
+        found = (check.get("detail") for check in checks if check["name"] == name and check["state"] == state)
+        text = " ".join(" ".join(item.split()) for item in found if isinstance(item, str))[:1000]
+        return f" ({text})" if text else ""
+    problems = [f"Failed: {name}{reason(name, 'failed')}" for name in failed]
+    problems += [f"Newly inconclusive: {name}{reason(name, 'inconclusive')}" for name in sorted(unsettled - known)]
     resolved = sorted(name for name in known if states.get(name) == {"passed"})
     return problems, sorted(unsettled & known), resolved
 

@@ -17,6 +17,12 @@ Implemented so far: item 1. **Scan and update** (`UpdateInstallViewModel`) is th
 - Drivers go through `DriverUpdateInstaller`: one administrator copy of MadClean per run, accepting only Windows Update IDs. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
 - `--update-install-validation` proves this on a disposable GitHub runner. It cannot prove a real driver install or restore point there; only the owner's PC can.
 
+Item 2, cleaning part: `JunkCleaner` is the only code that removes files, always after a preview and a Yes on the Cleanup page.
+- Temp files go to the Recycle Bin (`ShellRecycler`) and only if unchanged since the preview. Browser data is deleted for good.
+- Browser files come from fixed names in `BrowserProfile`. Never add password, bookmark or settings files; the never-remove list is a second guard. Firefox history shares a file with bookmarks, so it is not cleaned.
+- A running browser is left alone. The older cleanup worksheets stay read-only.
+- `--junk-cleaning-validation` proves this on a disposable GitHub runner, in a folder it makes itself.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.

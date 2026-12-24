@@ -210,7 +210,8 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Cleanup preview" Style="{StaticResource SectionTitle}"/>
+                                <views:JunkCleaningView/>
+                                <TextBlock Text="Detailed temp file preview" Style="{StaticResource SectionTitle}"/>
                                 <ScrollViewer MaxHeight="78" VerticalScrollBarVisibility="Auto">
                                     <TextBlock Text="{Binding CleanupMessage}" Style="{StaticResource Caption}"/>
                                 </ScrollViewer>

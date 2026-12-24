@@ -18,6 +18,12 @@ public partial class MainWindow : Window
                 model.ExplainUpdateRunCloseBlock();
                 return;
             }
+            if (model.HasRunningCleaning)
+            {
+                args.Cancel = true;
+                model.ExplainCleaningCloseBlock();
+                return;
+            }
             if (model.HasPendingRepairReview)
             {
                 args.Cancel = true;

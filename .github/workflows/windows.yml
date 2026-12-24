@@ -206,7 +206,7 @@ jobs:
           retention-days: 14
 
   windows-update-install:
-    name: Install real updates on a throwaway runner
+    name: Real updates and cleaning on a throwaway runner
     needs: build-test-package
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.qualify_existing_journal_reader == true) }}
     runs-on: windows-latest
@@ -224,6 +224,8 @@ jobs:
         run: python tools/ci_command.py restore -- dotnet restore MadClean.sln --locked-mode
       - name: Build the Windows harness
         run: python tools/ci_command.py build -- dotnet build tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-restore
+      - name: Clean a made-up temp folder and browser profile
+        run: python tools/ci_command.py junk-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --junk-cleaning-validation
       - name: Update two old apps and exercise the administrator driver route
         env:
           PYTHONUTF8: '1' # WinGet prints block characters that the runner's default encoding cannot.
