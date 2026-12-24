@@ -1,5 +1,9 @@
 # Bounded Windows failure triage
 
+## How CI treats inconclusive checks
+
+`tools/windows_check_gate.py` decides whether the Windows checks job is green. Any failed check fails it. An inconclusive check also fails it unless it is listed, with a reason, in `tools/windows_known_inconclusive.json`. Accepted checks appear as a warning and stay inconclusive in the published report, so a green job is not proof that they passed. Remove an entry once its check passes reliably. Add one only when the runner cannot settle the check, never to hide a regression.
+
 Assessment: 2026-11-13, exact source `f7007946152105e10cbe9de13386a2f522505ce1`, hosted run `43322307377` attempt 1, immutable verification commit `51b59d6ea86db2dbd3dd5800fc024f714f0e7e40`. The preserved original-byte capture manifest SHA-256 is `f77fdfa64abb0b7a1391a257a1453de3b636437f5a27f0c059414e47c00dfb04`.
 
 The build passed. Windows Core records contain 2,432 Passed and 13 NotExecuted out of 2,445; NotExecuted records are not passes even though the raw VSTest counter says zero. Separate repair-review UI, local update history, SDK compilation, structured update discovery/selected metadata and actual published neutral startup passed their recorded scopes. The combined passive report is **inconclusive**, not a finished product or production action qualification.

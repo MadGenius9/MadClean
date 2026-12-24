@@ -169,9 +169,13 @@ jobs:
       - name: Prepare owned self-contained executable for startup validation (no distribution)
         run: python tools/prepare_published_startup.py
       - name: Capture real WPF content and exercise isolated native fixtures
+        # The next step reads the report and decides; it also fails when no report was written.
+        continue-on-error: true
         env:
           MADCLEAN_WINDOWS_VALIDATION: '1'
         run: python tools/ci_command.py smoke -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build
+      - name: Fail on any failed or newly inconclusive Windows check
+        run: python tools/windows_check_gate.py
       - name: Preserve bounded native harness command logs
         uses: actions/upload-artifact@v7
         if: always()

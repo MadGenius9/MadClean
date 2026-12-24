@@ -2,6 +2,21 @@
 
 Development now continues from the explicitly reconstructed local recovery checkpoint described in docs/RECOVERY-BASELINE.md. Do not claim historical b3bd541 tree equivalence. Preserve the original repository/evidence outside this approved candidate. On 2026-11-12 the user explicitly reauthorized pushes and standard Windows GitHub Actions after making the repository public. Do not use paid/larger runners, rewrite remote history or prepare a final release ZIP before roadmap completion. The frozen 3b25787 internal test payload and earlier recovery bundles remain unchanged; GitHub authorization does not enable production actions or authorize host/VM operations.
 
+## Product direction (owner decision, 2026-12-23)
+
+MadClean is for the owner's own PC, to replace the paid version of CCleaner. It is not being released to others. The owner approved adding real actions, in this order:
+
+1. App and driver updates: one scan, then download and install what it found without asking per item. Keep a skip list, a record of every change, and a restore point before driver installs.
+2. Temp-file and browser cleaning (cache, history, cookies), scheduled cleaning, startup on/off, and uninstalling. The owner chooses what is cleaned. Never touch saved passwords.
+3. A one-click health check, putting background apps to sleep, and cloud drive cleanup. File recovery is optional and last.
+
+Where an older rule below forbids one of these actions outright, or requires a preview and confirmation for each item, this decision wins for that action. Everything else below still applies, including honest Unknown states and never reporting a failed or unfinished action as done. A gate opens only in the change that implements and tests its action.
+
+Limits that stay:
+- BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
+- No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.
+- Development and CI never run actions on the owner's PC. The owner starts them there.
+
 ## Architecture and commands
 
 Use the existing isolated checkout. Do not create a Git worktree unless the user explicitly asks.
