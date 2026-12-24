@@ -225,7 +225,9 @@ class LocalUpdateHistoryReportTests(unittest.TestCase):
                 text = output.getvalue()
                 self.assertIn("state: " + state, text); self.assertIn("remain unverified", text)
                 self.assertNotIn(str(path), text); self.assertNotIn("-2147467259", text)
-                self.assertIn("Provider state: Partial.", text); self.assertNotIn("127", text)
+                # The printed time can itself contain 127, so look for the private count everywhere else.
+                self.assertIn(report["completedUtc"], text)
+                self.assertIn("Provider state: Partial.", text); self.assertNotIn("127", text.replace(report["completedUtc"], ""))
 
     def test_cli_keeps_failed_provider_distinct_from_unobserved(self):
         report = copy.deepcopy(self.report)
