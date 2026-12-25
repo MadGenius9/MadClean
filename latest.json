@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "sourceRef": "refs/heads/feat/phase-one-foundation",
-  "sourceCommit": "388266437f5935fb6a60ca54b1c2b902f6c942e6",
-  "runId": "51797721047",
+  "sourceCommit": "af440a5070188f86ba256d60e9974f61406f556a",
+  "runId": "51811766692",
   "runAttempt": 1,
   "buildResult": "success",
   "verificationResult": "success",
@@ -11,24 +11,24 @@
     "localRepairReview": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "c826cecb07672a725f065b9864aa64fe1de49a40c12668fa85347ac3e6c4046e",
+      "originalReportSha256": "db1d7662e26a1a59d962b7a72bc118cc1d54d2b21ebd8c1f99acb10cfe55526d",
       "error": null
     },
     "localUpdateHistory": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "77e000930752b144ba9db7e1d41e15bb0bd1c808b5f5278235b1f4b992c2084c",
+      "originalReportSha256": "7124052572606c67b65085e9970298e69ab4f60b54d08d2a81c0b0edc4fed34a",
       "error": null
     },
     "sdkJournalReference": {
       "present": true,
       "reportedState": "reference-only",
-      "originalReportSha256": "e75406cb023c910147bbde54498ab18d9f7e7a9282b2dd574f78ca66afc0055a",
+      "originalReportSha256": "f44dd3b75ac4708932e65355cde02c1d48d1e684ed9372e6aa90e6a07d0af68c",
       "error": null
     }
   },
   "passed": false,
-  "updatedUtc": "2026-12-25T14:24:12.828937+00:00",
+  "updatedUtc": "2026-12-25T16:23:14.401221+00:00",
   "scope": "Passive WPF/native report scope only: no servicing, installation, real startup changes or personal-PC actions. Separate optional inert MSI qualification is reported independently.",
   "reportPresent": true,
   "coreTestsPresent": true,
@@ -84,11 +84,11 @@
   "images": [
     {
       "name": "overview-wide.png",
-      "sha256": "f3b1af287ad867ba687dbc606f8bc4defe4ce39b8ba7e7456de9fd8a6f360aaf"
+      "sha256": "08d8c83c9e29e0bf9d5f5a988e15854ab57043ed1d26b65e7522e64bcb14e577"
     },
     {
       "name": "overview-compact.png",
-      "sha256": "755941ecbff74bf1031f987b973bd56fce8d345b7b06f3fd9346ed62db9a7629"
+      "sha256": "18eef869fab2b91990e67278d28dca8c323f9e239ec2715ab0b4bc47825bfc15"
     },
     {
       "name": "tool-28.png",
@@ -96,7 +96,7 @@
     },
     {
       "name": "tool-18.png",
-      "sha256": "bb01fdf8fca658f001eca2411a53574d5a31fed9d8aba6abd9af6692b2f40d37"
+      "sha256": "ffc0e1ac1dc997e159f70a953000856319ee7a8bf0d482ce522a3c54ea7ced52"
     },
     {
       "name": "tool-20.png",
