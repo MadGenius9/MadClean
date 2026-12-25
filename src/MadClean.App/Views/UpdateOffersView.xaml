@@ -1,0 +1,23 @@
+<UserControl x:Class="MadClean.App.Views.UpdateOffersView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="0,0,0,12">
+        <DataGrid ItemsSource="{Binding UpdateOffers}" SelectedItem="{Binding SelectedUpdateOffer, Mode=TwoWay}" IsEnabled="{Binding CanTickUpdates, Mode=OneWay}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="280" AutomationProperties.AutomationId="UpdateOffers" AutomationProperties.Name="Updates found">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="UPDATE" Width="90">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect, Mode=OneWay}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Offer.Name, Mode=OneWay}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="NAME" IsReadOnly="True" Binding="{Binding Offer.Name, Mode=OneWay}" Width="2*" MinWidth="170"/>
+                <DataGridTextColumn Header="TYPE" IsReadOnly="True" Binding="{Binding Offer.Kind, Mode=OneWay}" Width="90"/>
+                <DataGridTextColumn Header="VERSION" IsReadOnly="True" Binding="{Binding Offer.Versions, Mode=OneWay}" Width="*" MinWidth="140"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Text="{Binding SelectedUpdateOffer.Offer.Note, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.Name="About the selected update"/>
+        <WrapPanel>
+            <Button Content="Tick all" Command="{Binding TickAllUpdatesCommand}" Background="#244159" AutomationProperties.AutomationId="TickAllUpdates"/>
+            <Button Content="Do not offer selected again" Command="{Binding SkipSelectedUpdateCommand}" Background="#244159" AutomationProperties.AutomationId="SkipSelectedUpdate"/>
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

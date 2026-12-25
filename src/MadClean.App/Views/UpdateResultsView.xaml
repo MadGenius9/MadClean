@@ -13,16 +13,15 @@
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock Text="{Binding SelectedUpdateResult.Detail}" Style="{StaticResource Caption}" AutomationProperties.Name="Details of the selected result"/>
-            <Button Content="Always skip selected" Command="{Binding SkipSelectedUpdateCommand}" HorizontalAlignment="Left" Background="#244159" AutomationProperties.AutomationId="SkipSelectedUpdate"/>
             <TextBlock Text="Skip list" FontSize="18" Margin="0,18,0,0"/>
-            <TextBlock Text="These are never updated by Scan and update. A driver is skipped until Windows offers a newer one." Style="{StaticResource Caption}"/>
+            <TextBlock Text="These are left out of the list after a scan. A driver is left out until Windows offers a newer one." Style="{StaticResource Caption}"/>
             <DataGrid ItemsSource="{Binding UpdateSkips}" SelectedItem="{Binding SelectedUpdateSkip, Mode=TwoWay}" IsReadOnly="True" AutoGenerateColumns="False" Height="150" AutomationProperties.AutomationId="UpdateSkips" AutomationProperties.Name="Skip list">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="TYPE" Binding="{Binding Kind}" Width="Auto" MinWidth="80"/>
                     <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="*" MinWidth="170"/>
                 </DataGrid.Columns>
             </DataGrid>
-            <Button Content="Update this again" Command="{Binding StopSkippingUpdateCommand}" HorizontalAlignment="Left" Background="#244159" Margin="0,8,0,0" AutomationProperties.AutomationId="StopSkippingUpdate"/>
+            <Button Content="Offer this again" Command="{Binding StopSkippingUpdateCommand}" HorizontalAlignment="Left" Background="#244159" Margin="0,8,0,0" AutomationProperties.AutomationId="StopSkippingUpdate"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

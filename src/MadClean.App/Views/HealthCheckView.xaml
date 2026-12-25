@@ -5,6 +5,7 @@
             <WrapPanel Margin="0,8,0,4">
                 <Button Content="Run health check" Command="{Binding RunHealthCheckCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="RunHealthCheck"/>
                 <Button Content="Fix what is ticked" Command="{Binding FixHealthCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="FixHealth"/>
+                <Button Content="Choose updates" Command="{Binding OpenUpdatesPageCommand}" FontSize="16" Padding="22,10" Visibility="{Binding HasUpdateOffers, Converter={StaticResource BooleanVisibility}}" AutomationProperties.AutomationId="HealthOpenUpdates"/>
             </WrapPanel>
             <TextBlock Text="{Binding HealthStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="HealthStatus" AutomationProperties.LiveSetting="Polite"/>
             <WrapPanel Visibility="{Binding HealthConfirming, Converter={StaticResource BooleanVisibility}}" Margin="0,0,0,8">
@@ -25,7 +26,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="Cleaning here covers what is ticked on the Cleanup page. History and cookies stay unticked unless you choose them there. Updates follow your skip list, and BIOS updates are never installed." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+            <TextBlock Text="Cleaning here covers what is ticked on the Cleanup page. History and cookies stay unticked unless you choose them there. Updates are only listed here. You tick the ones you want on the Updates page." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

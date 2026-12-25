@@ -24,7 +24,7 @@ public sealed class HealthRow(HealthFinding finding)
 public sealed partial class MainViewModel
 {
     private string healthStatus = "Checks junk, updates, disk space, startup programs and antivirus in one go. Nothing changes until you confirm.";
-    private bool healthConfirming, healthActive, healthStopped, healthFixUpdates;
+    private bool healthConfirming, healthActive, healthStopped;
     private JunkFile[] healthFixJunk = [];
 
     public ICommand OpenHealthCheckCommand { get; private set; } = null!;
@@ -75,6 +75,7 @@ public sealed partial class MainViewModel
                 // Old results must not pass for new ones when WinGet is still busy with earlier work.
                 bool fresh = !HasPendingAppUpdateDiscovery;
                 if (fresh) await RunAsync(true);
+                if (fresh && !healthStopped) UpdateRunStatus = ShowUpdateOffers();
                 findings.InsertRange(1, HealthPolicy.Updates(fresh ? AppUpdateLastObservation?.Result : null, fresh ? driverOfferSnapshot : null, updateSkips, DateTimeOffset.UtcNow));
             }
             foreach (var finding in findings) HealthRows.Add(new(finding));
@@ -101,55 +102,34 @@ public sealed partial class MainViewModel
     }
     private sealed record StartupReading((IReadOnlyList<StartupProgram> Programs, bool Complete) Value);
 
-    private bool HealthTicked(HealthArea area) => HealthRows.Any(row => row.Area == area && row.CanFix && row.IsSelected);
-
     private void AskToFixHealth()
     {
-        healthFixJunk = HealthTicked(HealthArea.Junk) ? ChosenJunk().ToArray() : [];
-        bool clean = healthFixJunk.Length > 0, update = healthFixUpdates = HealthTicked(HealthArea.Updates);
-        if (!clean && !update) { HealthStatus = HealthTicked(HealthArea.Junk) ? "The junk list is no longer current. Run the health check again." : "Tick something to fix first."; return; }
-        var parts = new List<string>();
-        if (clean) parts.Add(DescribeChosenJunk());
-        if (update) parts.Add("App and driver updates will be scanned again and installed. Save your work and close your other apps, because installers can close them.");
-        HealthStatus = string.Join(' ', parts) + " Continue?";
+        bool ticked = HealthRows.Any(row => row is { CanFix: true, IsSelected: true, Area: HealthArea.Junk });
+        healthFixJunk = ticked ? ChosenJunk().ToArray() : [];
+        if (healthFixJunk.Length == 0) { HealthStatus = ticked ? "The junk list is no longer current. Run the health check again." : "Tick something to fix first."; return; }
+        HealthStatus = DescribeChosenJunk() + " Continue?";
         HealthConfirming = true;
     }
 
     private async Task FixHealthAsync()
     {
         if (IsBusy || healthActive || !HealthConfirming) return;
-        bool clean = healthFixJunk.Length > 0, update = healthFixUpdates;
         // The question named exactly these files. Ticking something else on the Cleanup page meanwhile makes the answer stale.
-        if (clean && !healthFixJunk.SequenceEqual(ChosenJunk()))
+        if (!healthFixJunk.SequenceEqual(ChosenJunk()))
         {
             HealthConfirming = false;
             HealthStatus = "What is ticked on the Cleanup page changed. Nothing was changed. Choose Fix again.";
             return;
         }
-        SetHealthActive(true); HealthConfirming = false;
-        var done = new List<string>();
+        SetHealthActive(true); HealthConfirming = false; HealthStatus = "Cleaning…";
         try
         {
-            if (clean)
-            {
-                HealthStatus = "Cleaning…";
-                JunkConfirming = true; // Already confirmed on this page.
-                await CleanJunkAsync();
-                done.Add(JunkStatus);
-            }
-            if (update)
-            {
-                if (healthStopped) done.Add("You cancelled before the updates.");
-                else
-                {
-                    HealthStatus = "Installing updates. The Updates page shows each one…";
-                    await ScanAndUpdateAsync();
-                    done.Add(UpdateRunStatus);
-                }
-            }
-            HealthStatus = string.Join(' ', done) + " Run the health check again to see what is left.";
+            JunkConfirming = true; // Already confirmed on this page.
+            await CleanJunkAsync();
+            foreach (var row in HealthRows.Where(row => row.Area == HealthArea.Junk).ToArray()) HealthRows.Remove(row);
+            HealthStatus = JunkStatus;
         }
-        catch (Exception) { HealthStatus = string.Join(' ', done.Append("Fixing stopped unexpectedly. Run the health check again to see what is left.")); }
-        finally { HealthRows.Clear(); SetHealthActive(false); }
+        catch (Exception) { HealthStatus = "Cleaning stopped unexpectedly. Run the health check again to see what is left."; }
+        finally { SetHealthActive(false); }
     }
 }

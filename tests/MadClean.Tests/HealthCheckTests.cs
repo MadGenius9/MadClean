@@ -30,11 +30,11 @@ public sealed class HealthCheckTests
     }
 
     [Fact]
-    public void UpdatesCanBeFixedButFirmwareOnlyGetsAMention()
+    public void UpdatesAreLeftForTheOwnerToChoose()
     {
         var app = new AppUpdate("App", "Maker.App", "1", "2", "winget", CheckState.Available);
         var firmware = new SystemUpdate("BIOS", "Firmware", Guid.NewGuid().ToString("D"), true, "Firmware");
-        Assert.Equal([HealthState.CanFix], States(Ok(app), Ok<SystemUpdate>()));
+        Assert.Equal([HealthState.Look], States(Ok(app), Ok<SystemUpdate>()));
         var findings = HealthPolicy.Updates(Ok<AppUpdate>(), Ok(firmware), NoSkips, DateTimeOffset.UnixEpoch);
         Assert.Equal([(HealthArea.Updates, HealthState.Good), (HealthArea.Firmware, HealthState.Look)], findings.Select(finding => (finding.Area, finding.State)));
     }

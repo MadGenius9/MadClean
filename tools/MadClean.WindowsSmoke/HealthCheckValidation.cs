@@ -1,7 +1,5 @@
 using System.IO;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 using MadClean.App;
 using MadClean.Core;
 using MadClean.Windows;
@@ -10,7 +8,7 @@ namespace MadClean.WindowsSmoke;
 
 /// <summary>
 /// Runs the health check through the real window's own commands on a GitHub-hosted runner, answers No, then lets it clean
-/// an old temp file. Updates stay unticked here, because update-install covers installing them.
+/// an old temp file.
 /// </summary>
 internal static class HealthCheckValidation
 {
@@ -21,23 +19,7 @@ internal static class HealthCheckValidation
             Console.Error.WriteLine("This cleans the real temp folder, so it only runs on a GitHub-hosted runner.");
             return 2;
         }
-        int result = 1;
-        var application = new MadClean.App.App();
-        application.InitializeComponent();
-        application.StartupUri = new Uri("/MadClean;component/MainWindow.xaml", UriKind.Relative);
-        application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        application.Startup += async (_, _) =>
-        {
-            try
-            {
-                await application.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-                result = await CheckAsync((MainViewModel)application.MainWindow.DataContext) ? 0 : 1;
-            }
-            catch (Exception error) { Console.WriteLine("FAIL stopped: " + error); }
-            finally { application.Shutdown(); }
-        };
-        application.Run();
-        return result;
+        return AppWindow.Run(CheckAsync);
     }
 
     private static async Task<bool> CheckAsync(MainViewModel model)
@@ -71,6 +53,7 @@ internal static class HealthCheckValidation
         Check("changed nothing by itself", File.Exists(old), "");
 
         foreach (var row in model.HealthRows) row.IsSelected = row.Area == HealthArea.Junk;
+        Check("no update is ticked for the owner", model.UpdateOffers.All(row => !row.IsSelected), $"{model.UpdateOffers.Count} listed");
         await Press(model.FixHealthCommand, 1);
         Check("asks first", model.HealthConfirming && File.Exists(old), model.HealthStatus);
         await Press(model.CancelFixHealthCommand, 1);

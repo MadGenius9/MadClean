@@ -309,11 +309,13 @@
                         <StackPanel>
                             <TextBlock Text="Update center" Style="{StaticResource SectionTitle}"/>
                             <WrapPanel Margin="0,8,0,4">
-                                <Button Content="Scan and update" Command="{Binding ScanAndUpdateCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="ScanAndUpdate" AutomationProperties.HelpText="Finds app and driver updates and installs everything not on your skip list"/>
+                                <Button Content="Scan for updates" Command="{Binding ScanForUpdatesCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="ScanForUpdates" AutomationProperties.HelpText="Lists app and driver updates. Installs nothing"/>
+                                <Button Content="Update ticked" Command="{Binding UpdateTickedCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="UpdateTicked" AutomationProperties.HelpText="Downloads and installs only the updates you ticked"/>
                                 <TextBlock Text="Restart Windows to finish some updates." Foreground="#FFD27A" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding UpdateRestartNeeded, Converter={StaticResource BooleanVisibility}}"/>
                             </WrapPanel>
                             <TextBlock Text="{Binding UpdateRunStatus}" Style="{StaticResource Caption}" AutomationProperties.AutomationId="UpdateRunStatus" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock Text="Check updates only looks. BIOS and firmware are never installed. An unchecked item is never shown as up to date." Style="{StaticResource Caption}"/>
+                            <TextBlock Text="Only what you tick is installed. Save your work first, because installers can close apps. BIOS and firmware are listed but never installed." Style="{StaticResource Caption}"/>
+                            <views:UpdateOffersView Visibility="{Binding HasUpdateOffers, Converter={StaticResource BooleanVisibility}}"/>
                         </StackPanel>
                         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
                             <TabControl.Resources>

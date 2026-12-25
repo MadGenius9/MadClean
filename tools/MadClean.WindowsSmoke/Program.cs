@@ -29,6 +29,8 @@ internal static class Program
             return CleanScheduleValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--health-check-validation")
             return HealthCheckValidation.Run();
+        if (args.Length == 1 && args[0] == "--update-ticks-validation")
+            return UpdateTicksValidation.Run();
         if (args.Length == 1 && args[0] == "--app-sleep-validation")
             return AppSleepValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--cloud-cleaning-validation")

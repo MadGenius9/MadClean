@@ -31,7 +31,7 @@ public static class HealthPolicy
             var ready = new List<string>();
             if (plan.Apps.Count > 0) ready.Add(Count(plan.Apps.Count, "app update"));
             if (plan.Drivers.Count > 0) ready.Add(Count(plan.Drivers.Count, "driver update"));
-            if (ready.Count > 0) findings.Add(new(HealthArea.Updates, HealthState.CanFix, string.Join(" and ", ready) + " can be installed."));
+            if (ready.Count > 0) findings.Add(new(HealthArea.Updates, HealthState.Look, string.Join(" and ", ready) + " found. Tick the ones you want on the Updates page."));
             else if (appsRead && driversRead) findings.Add(new(HealthArea.Updates, HealthState.Good, "No app or driver updates to install were found."));
             if (!appsRead) findings.Add(new(HealthArea.Updates, HealthState.NotChecked, "Apps were not checked, because WinGet did not answer."));
             if (!driversRead) findings.Add(new(HealthArea.Updates, HealthState.NotChecked, "Drivers were not checked, because Windows Update did not answer."));

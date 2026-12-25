@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
 using MadClean.Core;
@@ -7,17 +8,35 @@ using MadClean.Windows.WinGet;
 
 namespace MadClean.App;
 
-/// <summary>Scan and update: one click finds app and driver updates and installs everything not on the skip list.</summary>
+/// <summary>One found update, with a tick box when MadClean can install it.</summary>
+public sealed class UpdateRow(UpdateOffer offer) : INotifyPropertyChanged
+{
+    private bool selected;
+    public UpdateOffer Offer => offer;
+    public bool CanSelect => offer.CanInstall;
+    public bool IsSelected { get => selected; set { selected = value && CanSelect; PropertyChanged?.Invoke(this, new(nameof(IsSelected))); CommandManager.InvalidateRequerySuggested(); } }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+/// <summary>A scan lists app and driver updates with nothing ticked. Only what the owner ticks is installed.</summary>
 public sealed partial class MainViewModel
 {
     private readonly UpdateSkipList updateSkips = new(LocalDataFile("update-skips.json"));
     private readonly UpdateHistory updateHistory = new(LocalDataFile("update-history.jsonl"));
-    private string updateRunStatus = "Finds app and driver updates, then installs them. Windows asks for permission when an update needs it.";
+    private string updateRunStatus = "Scan to see which apps and drivers have an update. Then tick the ones you want.";
     private bool updateRunActive, showUpdateResults, updateRestartNeeded;
     private UpdateInstallResult? selectedUpdateResult;
+    private UpdateRow? selectedUpdateOffer;
+    private CheckResult<AppUpdate>? updateOfferSnapshot;
     private UpdateSkip? selectedUpdateSkip;
 
-    public ICommand ScanAndUpdateCommand { get; private set; } = null!;
+    public ICommand ScanForUpdatesCommand { get; private set; } = null!;
+    public ICommand TickAllUpdatesCommand { get; private set; } = null!;
+    public ICommand UpdateTickedCommand { get; private set; } = null!;
+    public ObservableCollection<UpdateRow> UpdateOffers { get; } = [];
+    public bool HasUpdateOffers => UpdateOffers.Count > 0;
+    public bool CanTickUpdates => !updateRunActive;
+    public UpdateRow? SelectedUpdateOffer { get => selectedUpdateOffer; set { Set(ref selectedUpdateOffer, value); CommandManager.InvalidateRequerySuggested(); } }
     public ICommand SkipSelectedUpdateCommand { get; private set; } = null!;
     public ICommand StopSkippingUpdateCommand { get; private set; } = null!;
     public ObservableCollection<UpdateInstallResult> UpdateResults { get; } = [];
@@ -34,8 +53,10 @@ public sealed partial class MainViewModel
 
     private void InitializeUpdateInstall()
     {
-        ScanAndUpdateCommand = new AsyncCommand(ScanAndUpdateAsync, () => !IsBusy && !HasPendingAppUpdateDiscovery);
-        SkipSelectedUpdateCommand = new ActionCommand(SkipSelectedUpdate, () => !IsBusy && SelectedUpdateResult is { Kind: not UpdateKind.Firmware });
+        ScanForUpdatesCommand = new AsyncCommand(ScanForUpdatesAsync, () => !IsBusy && !HasPendingAppUpdateDiscovery);
+        TickAllUpdatesCommand = new ActionCommand(() => { foreach (var row in UpdateOffers) row.IsSelected = true; }, () => !IsBusy && UpdateOffers.Any(row => row.CanSelect));
+        UpdateTickedCommand = new AsyncCommand(UpdateTickedAsync, () => !IsBusy && !HasPendingAppUpdateDiscovery && UpdateOffers.Any(row => row.IsSelected));
+        SkipSelectedUpdateCommand = new ActionCommand(SkipSelectedUpdate, () => !IsBusy && SelectedUpdateOffer is { CanSelect: true });
         StopSkippingUpdateCommand = new ActionCommand(StopSkippingUpdate, () => !IsBusy && SelectedUpdateSkip != null);
         foreach (var result in updateHistory.Recent(200)) UpdateResults.Add(result);
         RefreshUpdateSkips();
@@ -44,51 +65,77 @@ public sealed partial class MainViewModel
     public void ExplainUpdateRunCloseBlock() =>
         Status = "An update is installing. Cancel stops after the current one finishes, then MadClean can close.";
 
-    private async Task ScanAndUpdateAsync()
+    private async Task ScanForUpdatesAsync()
     {
         if (IsBusy || HasPendingAppUpdateDiscovery) return;
+        ClearUpdateOffers();
         updateSkips.Reload();
         RefreshUpdateSkips();
         if (!updateSkips.Readable)
         {
-            UpdateRunStatus = @"Nothing was updated, because your skip list could not be read. Fix or delete %LocalAppData%\MadClean\update-skips.json.";
+            UpdateRunStatus = @"Not scanned, because your skip list could not be read. Fix or delete %LocalAppData%\MadClean\update-skips.json.";
             return;
         }
         UpdateRunStatus = "Scanning for app and driver updates…";
         await RunAsync(true);
-        if (UpdateSummary == "Cancelled") { UpdateRunStatus = "Cancelled. Nothing was updated."; return; }
-        var apps = AppUpdateLastObservation?.Result;
+        UpdateRunStatus = UpdateSummary == "Cancelled" ? "Cancelled. Nothing was changed." : ShowUpdateOffers();
+        Status = UpdateRunStatus;
+    }
+
+    /// <summary>Lists what the last scan found, with nothing ticked, and returns it in one line.</summary>
+    private string ShowUpdateOffers()
+    {
+        ClearUpdateOffers();
+        updateOfferSnapshot = AppUpdateLastObservation?.Result;
         var system = driverOfferSnapshot;
-        bool appsChecked = Usable(apps?.State), driversChecked = Usable(system?.State);
-        if (!appsChecked && !driversChecked) { UpdateRunStatus = "Nothing was updated, because neither WinGet nor Windows Update answered. Check your connection and try again."; return; }
+        foreach (var offer in UpdateOffer.List(UpdatePlan.Create(updateOfferSnapshot, system, updateSkips, DateTimeOffset.UtcNow))) UpdateOffers.Add(new(offer));
+        PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers)));
+        return UpdateOffer.Summary(UpdateOffers.Select(row => row.Offer).ToArray(), Usable(updateOfferSnapshot?.State), Usable(system?.State));
+    }
+
+    private void ClearUpdateOffers()
+    {
+        UpdateOffers.Clear(); SelectedUpdateOffer = null; updateOfferSnapshot = null;
+        PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers)));
+    }
+
+    /// <summary>Installs only the ticked updates.</summary>
+    private async Task UpdateTickedAsync()
+    {
+        var ticked = UpdateOffers.Where(row => row.IsSelected).Select(row => row.Offer).ToArray();
+        if (IsBusy || ticked.Length == 0) return;
+        var apps = ticked.Where(offer => offer.App != null).Select(offer => offer.App!).ToArray();
+        var drivers = ticked.Where(offer => offer.Driver != null).Select(offer => offer.Driver!).ToArray();
 
         using var source = new CancellationTokenSource();
         cancellation = source; IsBusy = true; updateRunActive = true; ShowUpdateResults = true;
+        PropertyChanged?.Invoke(this, new(nameof(CanTickUpdates)));
         var results = new List<UpdateInstallResult>();
         try
         {
-            var plan = UpdatePlan.Create(apps, system, updateSkips, DateTimeOffset.UtcNow);
-            results.AddRange(plan.LeftAlone);
             Event(ActivityArea.UpdateInstall, ActivityOutcome.Started);
-            results.AddRange(await UpdateAppsAsync(plan.Apps, apps, source.Token));
-            results.AddRange(await UpdateDriversAsync(plan.Drivers, source.Token));
+            results.AddRange(await UpdateAppsAsync(apps, updateOfferSnapshot, source.Token));
+            results.AddRange(await UpdateDriversAsync(drivers, source.Token));
             Event(ActivityArea.UpdateInstall, results.Any(result => result.State == UpdateInstallState.Failed) ? ActivityOutcome.Partial : ActivityOutcome.Completed);
         }
         catch (Exception)
         {
-            UpdateRunStatus = "Updating stopped unexpectedly. The list below shows what finished.";
+            UpdateRunStatus = "Updating stopped unexpectedly. The results below show what finished.";
             Event(ActivityArea.UpdateInstall, ActivityOutcome.Failed);
         }
         finally
         {
-            // Skipped items are choices, not changes, so they are shown but not recorded.
-            bool saved = updateHistory.Append(results.Where(result => result.State != UpdateInstallState.Skipped));
+            bool saved = updateHistory.Append(results);
             foreach (var result in results) UpdateResults.Insert(0, result);
             UpdateRestartNeeded |= results.Any(result => result.State == UpdateInstallState.RestartNeeded);
+            // What was tried leaves the list. The rest stays, still unticked, so it can be chosen next.
+            foreach (var row in UpdateOffers.Where(row => row.IsSelected).ToArray()) UpdateOffers.Remove(row);
+            PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers)));
             if (!UpdateRunStatus.StartsWith("Updating stopped", StringComparison.Ordinal))
-                UpdateRunStatus = Summarize(results, appsChecked, driversChecked) + (saved ? "" : " The record of changes could not be saved.");
+                UpdateRunStatus = Summarize(results) + (saved ? "" : " The record of changes could not be saved.");
             Status = UpdateRunStatus;
             cancellation = null; updateRunActive = false; IsBusy = false;
+            PropertyChanged?.Invoke(this, new(nameof(CanTickUpdates)));
         }
     }
 
@@ -133,33 +180,29 @@ public sealed partial class MainViewModel
 
     private static bool Usable(CheckState? state) => state is CheckState.Available or CheckState.Partial;
 
-    private static string Summarize(IReadOnlyList<UpdateInstallResult> results, bool appsChecked, bool driversChecked)
+    private static string Summarize(IReadOnlyList<UpdateInstallResult> results)
     {
         int Count(params UpdateInstallState[] states) => results.Count(result => states.Contains(result.State));
-        int updated = Count(UpdateInstallState.Installed, UpdateInstallState.RestartNeeded), failed = Count(UpdateInstallState.Failed),
-            open = Count(UpdateInstallState.StillOffered, UpdateInstallState.NotRun), skipped = Count(UpdateInstallState.Skipped);
-        var parts = new List<string> { updated + failed + open == 0 ? "No updates to install were found." : $"{updated} updated." };
+        int failed = Count(UpdateInstallState.Failed), open = Count(UpdateInstallState.StillOffered, UpdateInstallState.NotRun, UpdateInstallState.NeedsYou);
+        var parts = new List<string> { $"{Count(UpdateInstallState.Installed, UpdateInstallState.RestartNeeded)} updated." };
         if (failed > 0) parts.Add($"{failed} failed.");
         if (open > 0) parts.Add($"{open} not confirmed or not run.");
-        if (skipped > 0) parts.Add($"{skipped} skipped.");
-        if (results.Any(result => result.Kind == UpdateKind.Firmware)) parts.Add("A BIOS or firmware update is available. See the list.");
-        if (!appsChecked) parts.Add("Apps were not checked, because WinGet did not answer.");
-        if (!driversChecked) parts.Add("Drivers were not checked, because Windows Update did not answer.");
         if (Count(UpdateInstallState.RestartNeeded) > 0) parts.Add("Restart when you are ready.");
         return string.Join(' ', parts);
     }
 
     private void SkipSelectedUpdate()
     {
-        if (SelectedUpdateResult is not { } result) return;
-        UpdateRunStatus = updateSkips.Add(new(result.Kind, result.Id, result.Name))
-            ? $"{result.Name} will be skipped from now on." : "The skip list could not be saved.";
+        if (SelectedUpdateOffer is not { CanSelect: true } row) return;
+        bool saved = updateSkips.Add(new(row.Offer.Kind, row.Offer.Id, row.Offer.Name));
+        UpdateRunStatus = saved ? $"{row.Offer.Name} will not be offered again." : "The skip list could not be saved.";
+        if (saved) { UpdateOffers.Remove(row); PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers))); }
         RefreshUpdateSkips();
     }
     private void StopSkippingUpdate()
     {
         if (SelectedUpdateSkip is not { } skip) return;
-        UpdateRunStatus = updateSkips.Remove(skip) ? $"{skip.Name} will be updated again." : "The skip list could not be saved.";
+        UpdateRunStatus = updateSkips.Remove(skip) ? $"{skip.Name} will be offered again after the next scan." : "The skip list could not be saved.";
         RefreshUpdateSkips();
     }
     private void RefreshUpdateSkips()
