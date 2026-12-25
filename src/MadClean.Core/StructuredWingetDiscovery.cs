@@ -13,7 +13,7 @@ public sealed record StructuredWingetObservation(CheckResult<AppUpdate> Result, 
 public interface IStructuredWingetInventory
 {
     bool HasPendingNativeRead { get; }
-    Task<StructuredWingetObservation> ReadObservedAsync(CancellationToken token);
+    Task<StructuredWingetObservation> ReadObservedAsync(CancellationToken token, IProgress<WorkStep>? progress = null);
 }
 
 // These are observed primitive facts, never activation or installation capabilities.

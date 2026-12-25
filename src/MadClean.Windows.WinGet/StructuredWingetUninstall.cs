@@ -6,8 +6,8 @@ namespace MadClean.Windows.WinGet;
 public sealed partial class StructuredWingetInventory
 {
     /// <summary>Every app Windows lists as installed. Reads this PC only; no online source is contacted.</summary>
-    public Task<InstalledProgramList> ReadInstalledProgramsAsync() => RunOwnedAsync("MadClean installed app list",
-        owner => owner.ReadInstalledPrograms(), problem => new InstalledProgramList(null, false, problem));
+    public Task<InstalledProgramList> ReadInstalledProgramsAsync(IProgress<WorkStep>? progress = null) => RunOwnedAsync("MadClean installed app list",
+        owner => owner.ReadInstalledPrograms(progress), problem => new InstalledProgramList(null, false, problem));
 
     /// <summary>
     /// Runs the app's own uninstaller through WinGet, then reads the list again. Some uninstallers hand over to a second
@@ -46,8 +46,10 @@ public sealed partial class StructuredWingetInventory
             return packages;
         }
 
-        internal InstalledProgramList ReadInstalledPrograms()
+        internal InstalledProgramList ReadInstalledPrograms(IProgress<WorkStep>? progress)
         {
+            progress?.Report(new(null, "Finding the apps on this PC."));
+            int read = 0;
             if (FindInstalled(out bool complete) is not { } packages) return new(null, false, "Windows' app list could not be read. Try again.");
             var programs = new List<InstalledProgram>();
             // WinGet keeps its list in memory and can go on listing a packaged app after it is gone, so Windows decides.
@@ -55,6 +57,7 @@ public sealed partial class StructuredWingetInventory
             complete &= present != null;
             foreach (var package in packages)
             {
+                progress?.Report(new((double)read / packages.Count, $"Reading app {++read} of {packages.Count}."));
                 if (Program(package) is { } program)
                 {
                     if (present == null || !program.Id.StartsWith(PackagedPrefix, StringComparison.OrdinalIgnoreCase) || present.Contains(program.Id)) programs.Add(program);

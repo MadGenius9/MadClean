@@ -48,6 +48,8 @@ Item 3, cloud part: `CloudCleaner` lists large files and identical copies in syn
 - Online-only files are never read, because that downloads them, and never removed. When it cannot tell, a file counts as online-only.
 - Removal goes to the Recycle Bin, nothing is ticked in advance, and one copy of each set always stays.
 
+Progress (owner request, 2026-12-25): anything that makes the owner wait shows the bar at the top of the window through `ReportWork`/`WorkReporter`. Show a percentage only when it comes from counted work. When the total cannot be known, leave the bar open-ended and say what is being checked.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.

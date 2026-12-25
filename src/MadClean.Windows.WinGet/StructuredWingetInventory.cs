@@ -13,7 +13,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
 
     public bool HasPendingNativeRead { get { lock (Gate) return pending is not null; } }
 
-    public async Task<StructuredWingetObservation> ReadObservedAsync(CancellationToken token)
+    public async Task<StructuredWingetObservation> ReadObservedAsync(CancellationToken token, IProgress<WorkStep>? progress = null)
     {
         if (token.IsCancellationRequested) return Empty(StructuredWingetOutcome.Cancelled, "WinGet check cancelled before activation.");
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
@@ -22,7 +22,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
         lock (Gate)
         {
             if (pending is not null) return Empty(StructuredWingetOutcome.Busy, "A previous WinGet query still owns its worker. Wait for actual completion.");
-            owner = new QueryOwner();
+            owner = new QueryOwner { Progress = progress };
             pending = owner; // Root before any scheduling or COM activation.
         }
         using var registration = token.Register(owner.RequestStop);
@@ -85,6 +85,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
     {
         internal readonly TaskCompletionSource<StructuredWingetObservation> Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly List<object> Retained = [];
+        internal IProgress<WorkStep>? Progress { get; init; }
         private readonly object sync = new();
         private int stop;
         private PackageManager? connectedManager;
@@ -118,6 +119,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
         private PackageCatalog? ConnectInstalledCatalog()
         {
             CheckStop();
+            Progress?.Report(new(0, "starting WinGet"));
             Update(d => d with { Stage = StructuredWingetStage.Activation, Attempted = true, StartedUtc = DateTimeOffset.UtcNow });
             var manager = Keep(FixedFactory.Manager(stage => Update(d => d with { Stage = stage })));
             connectedManager = manager;
@@ -161,6 +163,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             var composite = Keep(manager.CreateCompositePackageCatalog(compositeOptions));
             if (!composite.IsComposite) throw new NotSupportedException("Installed-first composite was not established.");
             CheckStop();
+            Progress?.Report(new(0.1, "downloading the list of known versions"));
             Update(d => d with { Stage = StructuredWingetStage.Connect });
             var connectOperation = Keep(composite.ConnectAsync());
             // Caller cancellation never disposes this operation or kills the shared server. This owner waits for real completion.
@@ -178,6 +181,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             if (catalog == null) return Unsuccessful("WinGet source connection did not succeed.");
             var findOptions = Keep(FixedFactory.Find());
             findOptions.ResultLimit = StructuredWingetPolicy.ResultLimit;
+            Progress?.Report(new(0.3, "finding the apps on this PC"));
             Update(d => d with { Stage = StructuredWingetStage.Find });
             var findOperation = Keep(catalog.FindPackagesAsync(findOptions));
             var found = Keep(findOperation.AsTask().GetAwaiter().GetResult());
@@ -195,6 +199,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             for (int index = 0; index < Math.Min(count, StructuredWingetPolicy.ResultLimit); index++)
             {
                 CheckStop();
+                Progress?.Report(new(0.5 + 0.5 * index / count, $"checking {index + 1} of {count}"));
                 try
                 {
                     var match = Keep(matches[index]);

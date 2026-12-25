@@ -33,6 +33,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         ScanCommand = new AsyncCommand(() => RunAsync(false), () => !IsBusy);
         UpdatesCommand = new AsyncCommand(() => RunAsync(true), () => !IsBusy && !HasPendingAppUpdateDiscovery);
         CancelCommand = new ActionCommand(Cancel, () => IsBusy && !MsiUninstallDispatchReserved);
+        InitializeWorkProgress();
         InitializeMadCleanUpdates();
         InitializeUpdateInstall();
         InitializeJunkCleaning();
@@ -72,7 +73,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<ResultRow> SystemRows { get; } = [];
     public ObservableCollection<DiskRow> Disks { get; } = [];
     public ObservableCollection<string> Activity { get; } = [];
-    public bool IsBusy { get => busy; private set { Set(ref busy, value); CommandManager.InvalidateRequerySuggested(); } }
+    public bool IsBusy { get => busy; private set { Set(ref busy, value); WorkChanged(); CommandManager.InvalidateRequerySuggested(); } }
     public int SelectedPage { get => selectedPage; set { if (selectedPage == value) return; Set(ref selectedPage, value); NotifyShellNavigation(); } }
     public string Status { get => status; private set => Set(ref status, value); }
     public string DiskSummary { get => diskSummary; private set => Set(ref diskSummary, value); }
@@ -109,6 +110,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         (firmwareReleaseHistory as IDisposable)?.Dispose();
     }
 
+    private UpdateScanProgress updateScan = new();
+    private async Task Finish(Task check, Func<WorkStep> done) { await check; ReportWork(done()); }
     private async Task RunAsync(bool online)
     {
         if (IsBusy || online && HasPendingAppUpdateDiscovery) return;
@@ -123,7 +126,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 BeginStructuredAppUpdateCheck();
                 AppRows.Clear(); SystemRows.Clear(); ResetUpdateCategoryResults(); UpdateSummary = "Checking…";
                 AppsMessage = SystemMessage = "Checking…";
-                await Task.WhenAll(LoadApps(source.Token), LoadSystem(source.Token));
+                updateScan = new();
+                ReportWork(updateScan.Now);
+                await Task.WhenAll(Finish(LoadApps(source.Token), updateScan.AppsFinished), Finish(LoadSystem(source.Token), updateScan.DriversFinished));
                 UpdateSummary = "See provider results";
             }
             else
@@ -134,7 +139,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 Disks.Clear(); CleanupRows.Clear(); CleanupCategories.Clear(); StartupRows.Clear(); SecurityRows.Clear();
                 DiskSummary = CleanupSummary = StartupSummary = SecuritySummary = "Checking…";
                 DiskMessage = CleanupMessage = StartupMessage = SecurityMessage = "Checking…";
-                await Task.WhenAll(LoadDisks(source.Token), LoadCleanup(source.Token), LoadStartup(source.Token), LoadSecurity(source.Token));
+                var checks = new CheckListProgress("disks", "temporary files", "startup programs", "antivirus");
+                ReportWork(checks.Now);
+                await Task.WhenAll(Finish(LoadDisks(source.Token), () => checks.Finished("disks")), Finish(LoadCleanup(source.Token), () => checks.Finished("temporary files")),
+                    Finish(LoadStartup(source.Token), () => checks.Finished("startup programs")), Finish(LoadSecurity(source.Token), () => checks.Finished("antivirus")));
             }
             Status = $"Checks finished · {DateTime.Now:t}. Review each provider's results and limitations.";
             Event(ActivityArea.Session, ActivityOutcome.Completed);

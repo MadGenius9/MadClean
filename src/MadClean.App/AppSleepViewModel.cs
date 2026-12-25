@@ -46,6 +46,7 @@ public sealed partial class MainViewModel
     {
         if (IsBusy) return;
         IsBusy = true; SleepConfirming = false;
+        ReportWork(new(null, change == null ? "Finding background apps." : wake ? $"Waking {change.Name}." : $"Putting {change.Name} to sleep."));
         try
         {
             string? problem = change == null ? null : await AppSleeper.SetAsync(Environment.ProcessPath!, change, wake, sleepRecord);

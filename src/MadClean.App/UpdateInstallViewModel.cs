@@ -114,7 +114,7 @@ public sealed partial class MainViewModel
         try
         {
             Event(ActivityArea.UpdateInstall, ActivityOutcome.Started);
-            results.AddRange(await UpdateAppsAsync(apps, updateOfferSnapshot, source.Token));
+            results.AddRange(await UpdateAppsAsync(apps, updateOfferSnapshot, drivers.Length, source.Token));
             results.AddRange(await UpdateDriversAsync(drivers, source.Token));
             Event(ActivityArea.UpdateInstall, results.Any(result => result.State == UpdateInstallState.Failed) ? ActivityOutcome.Partial : ActivityOutcome.Completed);
         }
@@ -139,7 +139,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateAppsAsync(IReadOnlyList<AppUpdate> apps, CheckResult<AppUpdate>? snapshot, CancellationToken token)
+    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateAppsAsync(IReadOnlyList<AppUpdate> apps, CheckResult<AppUpdate>? snapshot, int laterDrivers, CancellationToken token)
     {
         if (apps.Count == 0) return [];
         var installer = (StructuredWingetInventory)appUpdateDiscovery;
@@ -154,15 +154,18 @@ public sealed partial class MainViewModel
             }
             string heading = $"App {outcomes.Count + 1} of {apps.Count}: {app.Name}";
             UpdateRunStatus = heading;
+            double share = (double)outcomes.Count / (apps.Count + laterDrivers);
+            ReportWork(new(share, heading + "."));
             var request = AppPackageMetadataPolicy.Prepare(snapshot, app, DateTimeOffset.UtcNow);
             outcomes.Add((app, request.Items is [var selected]
-                ? await installer.UpgradeAsync(selected, new Progress<string>(step => { if (updateRunActive) UpdateRunStatus = $"{heading}, {step}"; }))
+                ? await installer.UpgradeAsync(selected, new Progress<string>(step => { if (updateRunActive) { UpdateRunStatus = $"{heading}, {step}"; ReportWork(new(share, $"{heading}, {step}.")); } }))
                 : new(false, false, "The scan result was not clear enough to update this app safely.")));
         }
         CheckResult<AppUpdate>? rescan = null;
         if (outcomes.Any(item => item.Outcome.Succeeded))
         {
             UpdateRunStatus = "Checking that the app updates worked…";
+            ReportWork(new((double)apps.Count / (apps.Count + laterDrivers), "Checking that the app updates worked."));
             rescan = (await appUpdateDiscovery.ReadObservedAsync(CancellationToken.None)).Result;
         }
         results.AddRange(outcomes.Select(item => UpdatePlan.Confirm(item.App, item.Outcome, rescan, DateTimeOffset.UtcNow)));
@@ -174,6 +177,7 @@ public sealed partial class MainViewModel
         if (drivers.Count == 0) return [];
         if (token.IsCancellationRequested) return DriverInstallReport.Describe(drivers, null, "You cancelled first.", DateTimeOffset.UtcNow);
         UpdateRunStatus = $"Installing {drivers.Count} driver {(drivers.Count == 1 ? "update" : "updates")}. Windows makes a restore point first. The screen may flicker, and this cannot be stopped halfway.";
+        ReportWork(new(null, $"Installing {drivers.Count} driver {(drivers.Count == 1 ? "update" : "updates")}."));
         var (report, problem) = await DriverUpdateInstaller.InstallAsync(Environment.ProcessPath!, drivers.Select(driver => driver.Identity).ToArray());
         return DriverInstallReport.Describe(drivers, report, problem, DateTimeOffset.UtcNow);
     }

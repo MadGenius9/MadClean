@@ -68,8 +68,9 @@ public sealed class JunkCleaner(IRecycler recycler, Func<string, bool> isRunning
     private const int BatchSize = 200;
 
     public async Task<JunkScan> ScanAsync(IReadOnlyList<CleanupLocation> temporary, IReadOnlyList<BrowserProfile> browsers,
-        IReadOnlyList<CleanupExclusion> exclusions, CancellationToken token)
+        IReadOnlyList<CleanupExclusion> exclusions, CancellationToken token, IProgress<WorkStep>? progress = null)
     {
+        progress?.Report(new(0, "Looking through temp files."));
         if (!CleanupExclusionRules.TryNormalize(exclusions, out var normalized))
             return new([], ["Your exclusions could not be read, so nothing was scanned."], false);
         var rules = new CleanupExclusionRules(normalized);
@@ -81,9 +82,11 @@ public sealed class JunkCleaner(IRecycler recycler, Func<string, bool> isRunning
         bool complete = !report.Truncated && report.Issues.Count == 0;
         await Task.Run(() =>
         {
+            int looked = 1; // The temp folders come first and count as one place.
             foreach (var profile in browsers)
             {
                 token.ThrowIfCancellationRequested();
+                progress?.Report(new(looked++ / (browsers.Count + 1d), $"Looking through {profile.Label}."));
                 foreach (string folder in profile.CacheFolders) complete &= AddFolder(JunkKind.BrowserCache, profile, folder);
                 foreach (string path in profile.HistoryFiles) complete &= AddFile(JunkKind.BrowserHistory, profile, profile.DataPath, path);
                 foreach (string path in profile.CookieFiles) complete &= AddFile(JunkKind.BrowserCookies, profile, profile.DataPath, path);
