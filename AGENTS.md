@@ -44,6 +44,10 @@ Item 3, sleep part: `AppSleeper` turns off an app's automatic services, tasks an
 - The record is saved before anything changes. Never overwrite one that cannot be read.
 - The administrator copy looks up every part itself. Windows, Microsoft and security programs are never listed or changed, and no process is killed.
 
+Item 3, cloud part: `CloudCleaner` lists large files and identical copies in synced folders. It works on local files only and never signs in to a cloud service.
+- Online-only files are never read, because that downloads them, and never removed. When it cannot tell, a file counts as online-only.
+- Removal goes to the Recycle Bin, nothing is ticked in advance, and one copy of each set always stays.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.

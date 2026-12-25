@@ -234,6 +234,8 @@ jobs:
         run: python tools/ci_command.py health-check -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --health-check-validation
       - name: Put a made-up background app to sleep and wake it
         run: python tools/ci_command.py app-sleep -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --app-sleep-validation
+      - name: Find and recycle an extra copy in made-up cloud folders
+        run: python tools/ci_command.py cloud-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --cloud-cleaning-validation
       - name: Turn startup entries off and on again
         run: python tools/ci_command.py startup-switch -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --startup-switch-validation
       - name: Update two old apps and exercise the administrator driver route

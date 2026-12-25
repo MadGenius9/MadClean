@@ -39,6 +39,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         InitializeCleanSchedule();
         InitializeHealthCheck();
         InitializeAppSleep();
+        InitializeCloudCleaning();
         InitializeStartupSwitches();
         InitializeAppRemoval();
         InitializeDiscovery();

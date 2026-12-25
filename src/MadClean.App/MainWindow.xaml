@@ -709,6 +709,7 @@
             <TabItem Header="Startup recovery previews"><views:StartupActionsView/></TabItem>
             <TabItem Header="Health check"><views:HealthCheckView/></TabItem>
             <TabItem Header="Put apps to sleep"><views:AppSleepView/></TabItem>
+            <TabItem Header="Clean cloud drives"><views:CloudCleaningView/></TabItem>
         </local:PageHost>
         <Border Grid.Row="4" BorderBrush="#294256" BorderThickness="0,1,0,0" Background="#162A3B" Padding="28,10">
             <StackPanel>

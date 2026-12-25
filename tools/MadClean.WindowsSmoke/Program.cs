@@ -31,6 +31,8 @@ internal static class Program
             return HealthCheckValidation.Run();
         if (args.Length == 1 && args[0] == "--app-sleep-validation")
             return AppSleepValidation.RunAsync().GetAwaiter().GetResult();
+        if (args.Length == 1 && args[0] == "--cloud-cleaning-validation")
+            return CloudCleaningValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--app-removal-validation")
             return AppRemovalValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments
