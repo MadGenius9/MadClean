@@ -37,6 +37,9 @@ Item 2, uninstall part: `StructuredWingetInventory.UninstallAsync` is the only c
 - An app is "Removed" only when a complete fresh list no longer has it. App Installer, the Store and Windows Security are refused.
 - The older MSI request workflow stays gated. `--app-removal-validation` proves this on a disposable GitHub runner.
 
+Item 3, health check part: `MainViewModel.RunHealthCheckAsync` runs the existing checks and `HealthPolicy` words the result. A check that did not answer is "Not checked", never "Good".
+- Fixing reuses `CleanJunkAsync` and `ScanAndUpdateAsync` after one Yes that names both. Never add a second way to clean or install here.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.

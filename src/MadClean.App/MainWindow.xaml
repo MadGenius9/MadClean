@@ -78,7 +78,7 @@
                                             <local:SymbolIcon Glyph="&#xE72A;" FontSize="21" Foreground="#C9EDFF" Margin="28,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <TextBlock Text="Read-only checks. You stay in control." FontSize="14" Foreground="#A9BCD4" Margin="0,16,0,30"/>
+                                    <TextBlock FontSize="14" Foreground="#A9BCD4" Margin="0,16,0,30"><Run Text="Read-only checks. To fix things too, "/><Hyperlink Command="{Binding OpenHealthCheckCommand}" Foreground="#8FD7FF" AutomationProperties.AutomationId="OpenHealthCheck">run a health check</Hyperlink><Run Text="."/></TextBlock>
                                     <Border BorderBrush="#284051" BorderThickness="0,1,0,0">
                                         <StackPanel>
                                             <Button Style="{StaticResource InspectionLink}" Command="{Binding OpenCleanupPageCommand}" AutomationProperties.AutomationId="MadClean.Overview.CleanupStatus" AutomationProperties.ItemStatus="{Binding CleanupSummary}" AutomationProperties.Name="Storage and temporary files: review cleanup preview">
@@ -707,6 +707,7 @@
             <TabItem Header="Guided Windows workflows"><views:GuidedWindowsView/></TabItem>
             <TabItem Header="Windows integrity tools"><views:SystemToolsView/></TabItem>
             <TabItem Header="Startup recovery previews"><views:StartupActionsView/></TabItem>
+            <TabItem Header="Health check"><views:HealthCheckView/></TabItem>
         </local:PageHost>
         <Border Grid.Row="4" BorderBrush="#294256" BorderThickness="0,1,0,0" Background="#162A3B" Padding="28,10">
             <StackPanel>

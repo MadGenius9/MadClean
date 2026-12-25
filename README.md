@@ -8,6 +8,8 @@ Drivers also offers a [selected-offer prerequisite worksheet](docs/DRIVER-UPDATE
 
 Hardware planning can also [attach the existing detected inventory](docs/HARDWARE-UPGRADE-CONTEXT.md) for the chosen upgrade area. Reported observations remain separate from unverified manufacturer limits; no new query or recommendation is made.
 
+**Health check** looks at junk, updates, disk space, startup programs and antivirus in one go. It can clean and update what you tick, after you confirm.
+
 **Clean this PC** on the Cleanup page finds temp files older than 7 days and browser cache, history and cookies. You choose what goes and confirm. Temp files go to the Recycle Bin; browser data is deleted for good. Saved passwords, bookmarks and settings are never touched.
 
 **Clean automatically** on the Cleanup page does the same on a day and time you choose, through one Windows task that you can turn off there. Keep MadClean in a permanent folder, because the task points to it.

@@ -27,6 +27,8 @@ internal static class Program
             return StartupSwitchValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--clean-schedule-validation")
             return CleanScheduleValidation.RunAsync().GetAwaiter().GetResult();
+        if (args.Length == 1 && args[0] == "--health-check-validation")
+            return HealthCheckValidation.Run();
         if (args.Length == 1 && args[0] == "--app-removal-validation")
             return AppRemovalValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments

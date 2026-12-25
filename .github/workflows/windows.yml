@@ -228,6 +228,10 @@ jobs:
         run: python tools/ci_command.py junk-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --junk-cleaning-validation
       - name: Save, run and remove a cleaning schedule
         run: python tools/ci_command.py clean-schedule -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --clean-schedule-validation
+      - name: Run the health check in the real window and fix the junk it finds
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/ci_command.py health-check -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --health-check-validation
       - name: Turn startup entries off and on again
         run: python tools/ci_command.py startup-switch -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --startup-switch-validation
       - name: Update two old apps and exercise the administrator driver route

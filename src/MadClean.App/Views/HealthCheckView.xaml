@@ -1,0 +1,31 @@
+<UserControl x:Class="MadClean.App.Views.HealthCheckView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer Margin="28,24" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <TextBlock Text="Health check" Style="{StaticResource SectionTitle}"/>
+            <WrapPanel Margin="0,8,0,4">
+                <Button Content="Run health check" Command="{Binding RunHealthCheckCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="RunHealthCheck"/>
+                <Button Content="Fix what is ticked" Command="{Binding FixHealthCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="FixHealth"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding HealthStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="HealthStatus" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel Visibility="{Binding HealthConfirming, Converter={StaticResource BooleanVisibility}}" Margin="0,0,0,8">
+                <Button Content="Yes, fix these" Command="{Binding ConfirmFixHealthCommand}" AutomationProperties.AutomationId="ConfirmFixHealth"/>
+                <Button Content="No, change nothing" Command="{Binding CancelFixHealthCommand}" Background="#343E52" Foreground="White"/>
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding HealthRows}" IsEnabled="{Binding CanTickHealth}" Focusable="False" AutomationProperties.Name="Health check results">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="#284051" BorderThickness="0,1,0,0" Padding="0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Visibility="{Binding CanFix, Converter={StaticResource BooleanVisibility}}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Text}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding State}" FontWeight="SemiBold" Foreground="#F2F6FF" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Text}" TextWrapping="Wrap" Foreground="#ECF1FB" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Cleaning here covers what is ticked on the Cleanup page. History and cookies stay unticked unless you choose them there. Updates follow your skip list, and BIOS updates are never installed." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
