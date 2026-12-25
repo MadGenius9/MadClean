@@ -1,0 +1,26 @@
+<UserControl x:Class="MadClean.App.Views.AppSleepView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer Margin="28,24" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <TextBlock Text="Put apps to sleep" Style="{StaticResource SectionTitle}"/>
+            <WrapPanel Margin="0,8,0,4">
+                <Button Content="Show background apps" Command="{Binding FindSleepAppsCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="FindSleepApps"/>
+                <Button Content="Put to sleep" Command="{Binding SleepAppCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="SleepApp"/>
+                <Button Content="Wake up" Command="{Binding WakeAppCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="WakeApp"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding SleepStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="SleepStatus" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel Visibility="{Binding SleepConfirming, Converter={StaticResource BooleanVisibility}}" Margin="0,0,0,8">
+                <Button Content="Yes, put it to sleep" Command="{Binding ConfirmSleepAppCommand}" AutomationProperties.AutomationId="ConfirmSleepApp"/>
+                <Button Content="No, change nothing" Command="{Binding CancelSleepAppCommand}" Background="#343E52" Foreground="White"/>
+            </WrapPanel>
+            <DataGrid ItemsSource="{Binding SleepApps}" SelectedItem="{Binding SelectedSleepApp, Mode=TwoWay}" IsReadOnly="True" AutoGenerateColumns="False" Height="320" AutomationProperties.Name="Background apps">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="STATE" Binding="{Binding State, Mode=OneWay}" Width="120"/>
+                    <DataGridTextColumn Header="APP" Binding="{Binding Name, Mode=OneWay}" Width="*" MinWidth="150"/>
+                    <DataGridTextColumn Header="RUNS IN THE BACKGROUND" Binding="{Binding Details, Mode=OneWay}" Width="*" MinWidth="200"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="{Binding SelectedSleepParts, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.Name="Background parts of the selected app"/>
+            <TextBlock Text="If an app acts up while asleep, wake it here. Leave apps for backup, VPN, sound, graphics or your mouse and keyboard awake. Windows, Microsoft and antivirus programs are never listed." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

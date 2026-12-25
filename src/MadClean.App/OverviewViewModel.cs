@@ -15,7 +15,7 @@ public sealed partial class MainViewModel
     private string storageAttemptTime = "Not checked";
     public IReadOnlyList<NavigationLink> ToolNavigationItems { get; } =
     [
-        new("Health check", 18), new("MadClean updates", 5), new("Installed apps", 6), new("Disk space map", 7),
+        new("Health check", 18), new("Put apps to sleep", 19), new("MadClean updates", 5), new("Installed apps", 6), new("Disk space map", 7),
         new("Leftover review", 8), new("Capability queue", 9), new("Activity log", 10), new("Hardware Upgrades", 11),
         new("Duplicate review", 12), new("Shortcut review", 13), new("Windows Diagnostics", 14), new("Guided Windows workflows", 15), new("Windows integrity tools", 16), new("Startup recovery previews", 17)
     ];

@@ -17,7 +17,7 @@ internal static class Program
             return 2;
         }
         // The administrator copies and the scheduled cleaning, exactly as MadClean.exe hosts them.
-        if ((MadClean.Windows.DriverUpdateInstaller.TryRunChild(args) ?? MadClean.Windows.StartupSwitches.TryRunChild(args) ?? MadClean.Windows.ScheduledCleaning.TryRunChild(args)) is { } childResult) return childResult;
+        if ((MadClean.Windows.DriverUpdateInstaller.TryRunChild(args) ?? MadClean.Windows.StartupSwitches.TryRunChild(args) ?? MadClean.Windows.ScheduledCleaning.TryRunChild(args) ?? MadClean.Windows.AppSleeper.TryRunChild(args)) is { } childResult) return childResult;
         // Real installs on a disposable runner only; it checks for that itself.
         if (args.Length == 1 && args[0] == "--update-install-validation")
             return UpdateInstallValidation.RunAsync().GetAwaiter().GetResult();
@@ -29,6 +29,8 @@ internal static class Program
             return CleanScheduleValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--health-check-validation")
             return HealthCheckValidation.Run();
+        if (args.Length == 1 && args[0] == "--app-sleep-validation")
+            return AppSleepValidation.RunAsync().GetAwaiter().GetResult();
         if (args.Length == 1 && args[0] == "--app-removal-validation")
             return AppRemovalValidation.RunAsync().GetAwaiter().GetResult();
         // Dedicated manually selected existing-only reader fixture. Mixed arguments

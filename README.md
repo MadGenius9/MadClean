@@ -10,6 +10,8 @@ Hardware planning can also [attach the existing detected inventory](docs/HARDWAR
 
 **Health check** looks at junk, updates, disk space, startup programs and antivirus in one go. It can clean and update what you tick, after you confirm.
 
+**Put apps to sleep** stops what an app runs in the background until you wake it. Nothing is uninstalled.
+
 **Clean this PC** on the Cleanup page finds temp files older than 7 days and browser cache, history and cookies. You choose what goes and confirm. Temp files go to the Recycle Bin; browser data is deleted for good. Saved passwords, bookmarks and settings are never touched.
 
 **Clean automatically** on the Cleanup page does the same on a day and time you choose, through one Windows task that you can turn off there. Keep MadClean in a permanent folder, because the task points to it.

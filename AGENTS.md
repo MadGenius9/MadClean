@@ -40,6 +40,10 @@ Item 2, uninstall part: `StructuredWingetInventory.UninstallAsync` is the only c
 Item 3, health check part: `MainViewModel.RunHealthCheckAsync` runs the existing checks and `HealthPolicy` words the result. A check that did not answer is "Not checked", never "Good".
 - Fixing reuses `CleanJunkAsync` and `ScanAndUpdateAsync` after one Yes that names both. Never add a second way to clean or install here.
 
+Item 3, sleep part: `AppSleeper` turns off an app's automatic services, tasks and startup entries, and wakes exactly what `SleepRecord` says it turned off.
+- The record is saved before anything changes. Never overwrite one that cannot be read.
+- The administrator copy looks up every part itself. Windows, Microsoft and security programs are never listed or changed, and no process is killed.
+
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.
 - No registry cleaner, no forced restart, and no hiding or bypassing the Windows administrator prompt. The owner picks when to restart.

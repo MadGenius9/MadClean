@@ -302,7 +302,7 @@ internal static partial class UiCapture
                             throw new SmokeAssertionException("ui-wer-count-summary-bounds");
                         AssertNoInventory(model);
                     }
-                    if (link.Page is >= 11 and not 18) Capture(window, output, $"tool-{link.Page:D2}.png", report);
+                    if (link.Page is >= 11 and < 18) Capture(window, output, $"tool-{link.Page:D2}.png", report);
                     if (link.Page == 12)
                     {
                         var retained = Descendants<ListBox>(window).Single(list => AutomationProperties.GetName(list) == "Duplicate snapshot copy to retain");
