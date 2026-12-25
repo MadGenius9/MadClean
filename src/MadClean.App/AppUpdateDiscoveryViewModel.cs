@@ -41,7 +41,7 @@ public sealed partial class MainViewModel
         appUpdateCallActive = true; NotifyAppUpdateOwnership();
         try
         {
-            var observation = await appUpdateDiscovery.ReadObservedAsync(token);
+            var observation = await appUpdateDiscovery.ReadObservedAsync(token, WorkReporter(updateScan.Apps));
             token.ThrowIfCancellationRequested();
             var received = DateTimeOffset.UtcNow;
             if (!StructuredWingetObservationPolicy.IsConsistent(observation, attempted, received,

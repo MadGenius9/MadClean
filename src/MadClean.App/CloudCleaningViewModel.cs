@@ -54,12 +54,12 @@ public sealed partial class MainViewModel
         var preferences = LoadCleanupPreferences();
         if (preferences.Error != null) { CloudStatus = preferences.Error; return; }
         using var source = new CancellationTokenSource();
-        cancellation = source; IsBusy = true; cloudActive = true; CloudStatus = "Finding your cloud folders…";
+        cancellation = source; IsBusy = true; cloudActive = true; CloudStatus = "Looking through your cloud folders…";
         try
         {
             var drives = await Task.Run(CloudDrives.Find, source.Token);
             if (drives.Count == 0) { CloudStatus = "No OneDrive, Dropbox, Google Drive or iCloud Drive folder was found on this PC."; return; }
-            var scan = await cloudCleaner.ScanAsync(drives, preferences.Items, new Progress<string>(text => { if (cloudActive) CloudStatus = text; }), source.Token);
+            var scan = await cloudCleaner.ScanAsync(drives, preferences.Items, WorkReporter(), source.Token);
             foreach (var file in scan.Files) CloudRows.Add(new(file));
             long extra = CloudCleaner.ExtraCopies(scan.Files).Sum(file => file.Bytes);
             int large = scan.Files.Count(file => file.Bytes >= CloudCleaner.LargeFile);

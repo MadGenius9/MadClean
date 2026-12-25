@@ -35,15 +35,14 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
         catch (JsonException) { return []; }
     }
 
-    public Task<CloudScan> ScanAsync(IReadOnlyList<CloudDrive> drives, IReadOnlyList<CleanupExclusion> exclusions, IProgress<string>? progress, CancellationToken token) => Task.Run(() =>
+    public Task<CloudScan> ScanAsync(IReadOnlyList<CloudDrive> drives, IReadOnlyList<CleanupExclusion> exclusions, IProgress<WorkStep>? progress, CancellationToken token) => Task.Run(() =>
     {
         if (!CleanupExclusionRules.TryNormalize(exclusions, out var normalized)) return new CloudScan([], ["Your exclusions could not be read, so nothing was scanned."], false);
         var rules = new CleanupExclusionRules(normalized);
         var all = new List<CloudFile>();
-        int unread = 0;
+        int unread = 0, seen = 0;
         foreach (var drive in drives)
         {
-            progress?.Report($"Looking through {drive.Name}…");
             var pending = new Stack<string>([drive.Root]);
             while (pending.TryPop(out string? folder))
             {
@@ -56,6 +55,7 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
                         if (child.Name[0] is not ('.' or '$') && !IsLink(child)) pending.Push(child.FullName);
                     foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
                     {
+                        if (seen++ % 250 == 0) progress?.Report(new(null, $"Looking through {drive.Name}, {seen:N0} files so far."));
                         if (file.Length < SmallestCopy || IsLink(file) || rules.ExcludesFile(file.FullName)) continue;
                         all.Add(new(drive, file.FullName, file.Length, file.LastWriteTimeUtc, !drive.Compare || isOnlineOnly(file.FullName)));
                     }
@@ -67,6 +67,7 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
         var copies = new List<CloudFile>();
         var candidates = all.Where(file => !file.OnlineOnly).GroupBy(file => file.Bytes).Where(group => group.Count() > 1).ToArray();
         int done = 0, total = candidates.Sum(group => group.Count());
+        long doneBytes = 0, totalBytes = candidates.Sum(group => group.Key * group.Count());
         int number = 0;
         foreach (var group in candidates)
         {
@@ -74,8 +75,17 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
             foreach (var file in group)
             {
                 token.ThrowIfCancellationRequested();
-                if (done++ % 20 == 0) progress?.Report($"Comparing files, {done:N0} of {total:N0}…");
-                if (Hash(file, token) is { } hash) hashed.Add((hash, file)); else unread++;
+                done++;
+                int shown = -1;
+                void Read(long bytes)
+                {
+                    int percent = (int)(100 * (doneBytes + bytes) / totalBytes);
+                    if (percent != shown) progress?.Report(new((shown = percent) / 100d, $"Comparing file {done:N0} of {total:N0}."));
+                }
+                Read(0);
+                string? found = Hash(file, Read, token);
+                doneBytes += file.Bytes;
+                if (found is { } hash) hashed.Add((hash, file)); else unread++;
             }
             foreach (var same in hashed.GroupBy(item => item.Hash).Where(items => items.Count() > 1))
             {
@@ -131,7 +141,7 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
         }
         catch (Exception error) when (IsFileError(error)) { return false; }
     }
-    private string? Hash(CloudFile file, CancellationToken token)
+    private string? Hash(CloudFile file, Action<long> progress, CancellationToken token)
     {
         try
         {
@@ -139,7 +149,8 @@ public sealed class CloudCleaner(IRecycler recycler, Func<string, bool> isOnline
             using var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, FileOptions.SequentialScan);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[1 << 20];
-            for (int read; (read = stream.Read(buffer)) > 0;) { token.ThrowIfCancellationRequested(); hash.AppendData(buffer, 0, read); }
+            long total = 0;
+            for (int read; (read = stream.Read(buffer)) > 0;) { token.ThrowIfCancellationRequested(); hash.AppendData(buffer, 0, read); progress(Math.Min(total += read, file.Bytes)); }
             return Convert.ToHexString(hash.GetHashAndReset());
         }
         catch (Exception error) when (IsFileError(error)) { return null; }

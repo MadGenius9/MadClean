@@ -50,6 +50,7 @@ public sealed partial class MainViewModel
     private void SetHealthActive(bool active)
     {
         healthActive = active; healthStopped = false;
+        WorkChanged();
         PropertyChanged?.Invoke(this, new(nameof(CanTickHealth)));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -61,16 +62,19 @@ public sealed partial class MainViewModel
         try
         {
             HealthStatus = "Looking for junk…";
+            BeginWorkStage(1, 3, "Looking for junk.");
             bool junkRead = await FindJunkAsync();
             var findings = new List<HealthFinding> { HealthPolicy.Junk(junkRead ? ChosenJunk().Sum(file => file.Bytes) : null, junkScanComplete) };
             if (!healthStopped)
             {
                 HealthStatus = "Checking disk space, startup programs and antivirus…";
+                BeginWorkStage(2, 3, "Checking disk space, startup programs and antivirus.");
                 findings.AddRange(await ReadLocalHealthAsync());
             }
             if (!healthStopped)
             {
                 HealthStatus = "Looking for app and driver updates. This can take a few minutes…";
+                BeginWorkStage(3, 3, "Looking for app and driver updates.");
                 updateSkips.Reload(); RefreshUpdateSkips();
                 // Old results must not pass for new ones when WinGet is still busy with earlier work.
                 bool fresh = !HasPendingAppUpdateDiscovery;

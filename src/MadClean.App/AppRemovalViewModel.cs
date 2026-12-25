@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         IsBusy = true; AppRemovalStatus = "Reading the app list…";
         try
         {
-            var list = await appRemover.ReadInstalledProgramsAsync();
+            var list = await appRemover.ReadInstalledProgramsAsync(WorkReporter());
             ShowRemovablePrograms(list);
             AppRemovalStatus = list.Programs == null ? list.Problem : $"{list.Programs.Count:N0} apps." + (list.Complete ? "" : " Some could not be read and are missing here.");
         }

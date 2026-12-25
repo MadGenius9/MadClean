@@ -85,7 +85,7 @@ public sealed partial class MainViewModel
         {
             junkBrowsers = await Task.Run(() => BrowserProfile.Find(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)), source.Token);
-            var scan = await junkCleaner.ScanAsync(inventory.CleanupLocations, junkBrowsers, preferences.Items, source.Token);
+            var scan = await junkCleaner.ScanAsync(inventory.CleanupLocations, junkBrowsers, preferences.Items, source.Token, WorkReporter());
             foreach (var group in scan.Files.GroupBy(file => (file.Kind, file.Group)).OrderBy(group => group.Key.Kind))
                 JunkGroups.Add(new(group.Key.Kind, group.Key.Group, group.OrderByDescending(file => file.Bytes).ToArray()));
             JunkStatus = string.Join(' ', new[] { scan.Files.Count == 0 ? "No junk was found." : $"Found {Display.Bytes(scan.Files.Sum(file => file.Bytes))}. Untick anything you want to keep." }

@@ -49,7 +49,17 @@ internal static class UpdateTicksValidation
             Check($"setup {id}", setup.ExitCode == 0, $"old version {version}, exit 0x{setup.ExitCode:X8}");
         }
 
+        var bar = new List<(double Percent, string Line)>();
+        void Watch(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
+        {
+            if (change.PropertyName == nameof(model.WorkLineText) && model.ShowWork && (bar.Count == 0 || bar[^1].Percent != model.WorkPercent)) bar.Add((model.WorkPercent, model.WorkLineText));
+        }
+        model.PropertyChanged += Watch;
         await Press(model.ScanForUpdatesCommand, 12);
+        model.PropertyChanged -= Watch;
+        foreach (var (_, line) in bar.Where((_, index) => index % Math.Max(1, bar.Count / 12) == 0)) Console.WriteLine("  " + line);
+        Check("the scan showed its progress", bar.Select(item => item.Percent).Distinct().Count() >= 10 && bar.Zip(bar.Skip(1)).All(pair => pair.First.Percent <= pair.Second.Percent) && !model.ShowWork,
+            $"{bar.Count} steps, up to {bar.LastOrDefault().Percent:0}%");
         foreach (var row in model.UpdateOffers) Console.WriteLine($"  {row.Offer.Kind}: {row.Offer.Name} {row.Offer.Versions}");
         Check("lists both with nothing ticked", Row(Wanted) != null && Row(Unwanted) != null && model.UpdateOffers.All(row => !row.IsSelected), model.UpdateRunStatus);
         Check("installs nothing by itself", model.UpdateResults.Count == 0 && !model.UpdateTickedCommand.CanExecute(null), "");
