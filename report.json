@@ -1,10 +1,10 @@
 {
   "formatVersion": 8,
-  "sourceCommit": "ac41dc5112a9ed7f8d332de2f6c6f68c5fcac6f9",
-  "runId": "51601395999",
+  "sourceCommit": "388266437f5935fb6a60ca54b1c2b902f6c942e6",
+  "runId": "51797721047",
   "runAttempt": 1,
-  "startedUtc": "2026-12-24T14:14:20.076213+00:00",
-  "completedUtc": "2026-12-24T14:14:43.4469785+00:00",
+  "startedUtc": "2026-12-25T14:16:46.6859298+00:00",
+  "completedUtc": "2026-12-25T14:17:08.122738+00:00",
   "passed": false,
   "state": "inconclusive",
   "checks": [
@@ -226,7 +226,7 @@
     {
       "name": "diagnostics-metadata-contract",
       "state": "passed",
-      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=19; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
+      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=18; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
     },
     {
       "name": "storage-inspection-evidence-contract",
@@ -516,7 +516,7 @@
     {
       "name": "published-executable-startup",
       "state": "passed",
-      "detail": "state=Observed; descriptor=True; lease=True; started=True; ownWindow=True; runtime=True/StaticSingleFileHost/observed; runtimeError=?; modules=57/yes/yes; fxr=no; policy=no; clr=no; jit=no; wpf=yes; apphost=yes; staticProfile=yes/Observed-Observed; overview=True/True/observed; overviewError=?; close=True; exited=yes; exit=0; cleanup=True; stage=published-neutral-startup-observed; nativeError=?. Own process only; no inventory actions, captures or distribution upload."
+      "detail": "state=Observed; descriptor=True; lease=True; started=True; ownWindow=True; runtime=True/StaticSingleFileHost/observed; runtimeError=?; modules=56/yes/yes; fxr=no; policy=no; clr=no; jit=no; wpf=yes; apphost=yes; staticProfile=yes/Observed-Observed; overview=True/True/observed; overviewError=?; close=True; exited=yes; exit=0; cleanup=True; stage=published-neutral-startup-observed; nativeError=?. Own process only; no inventory actions, captures or distribution upload."
     },
     {
       "name": "update-discovery-provider-contract",
@@ -571,7 +571,7 @@
       "file": "tool-28.png",
       "width": 1404,
       "height": 961,
-      "sha256": "1f91f2f4ec8ffe10b23f51bcc93d0503ed8aa918f7d41148acf128590ccd9b50"
+      "sha256": "5205c1827e070ac5e2f3e2ded38c1cc69b236f0258261e891aeca50344ee8078"
     },
     {
       "file": "tool-18.png",
@@ -583,13 +583,13 @@
       "file": "tool-20.png",
       "width": 1404,
       "height": 961,
-      "sha256": "b6d8ac2601728f164e46863deeba19c371a9d6e8e7595ceb24384bdca1643c13"
+      "sha256": "0566084914a5e81b20e90aeff67eb366595f7bc708360a21661511a2a1571def"
     },
     {
       "file": "tool-21.png",
       "width": 1404,
       "height": 961,
-      "sha256": "cbd1a5439f97ebae71a8da6b4cb00225dac5f3a7788f5bc588004d007ee10a85"
+      "sha256": "993e69f63b09fc78ad711bf2a0479224201661e0633052106187bf63a7900a54"
     },
     {
       "file": "tool-19.png",

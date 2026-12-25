@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "sourceRef": "refs/heads/feat/phase-one-foundation",
-  "sourceCommit": "ac41dc5112a9ed7f8d332de2f6c6f68c5fcac6f9",
-  "runId": "51601395999",
+  "sourceCommit": "388266437f5935fb6a60ca54b1c2b902f6c942e6",
+  "runId": "51797721047",
   "runAttempt": 1,
   "buildResult": "success",
   "verificationResult": "success",
@@ -11,24 +11,24 @@
     "localRepairReview": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "efe617f560cf73e99adb8c4ed2d1715c1b878ea65213b979a00ebc06a50b70e9",
+      "originalReportSha256": "c826cecb07672a725f065b9864aa64fe1de49a40c12668fa85347ac3e6c4046e",
       "error": null
     },
     "localUpdateHistory": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "5376269d89e5e3325d84721a6dbdc7d455fc9a493acc7d3e07882dd255bdd166",
+      "originalReportSha256": "77e000930752b144ba9db7e1d41e15bb0bd1c808b5f5278235b1f4b992c2084c",
       "error": null
     },
     "sdkJournalReference": {
       "present": true,
       "reportedState": "reference-only",
-      "originalReportSha256": "edb5dbcfb329f845b8adcf8543331315c1741f27a570717c7496df8e78b4a0d3",
+      "originalReportSha256": "e75406cb023c910147bbde54498ab18d9f7e7a9282b2dd574f78ca66afc0055a",
       "error": null
     }
   },
   "passed": false,
-  "updatedUtc": "2026-12-24T14:23:52.622836+00:00",
+  "updatedUtc": "2026-12-25T14:24:12.828937+00:00",
   "scope": "Passive WPF/native report scope only: no servicing, installation, real startup changes or personal-PC actions. Separate optional inert MSI qualification is reported independently.",
   "reportPresent": true,
   "coreTestsPresent": true,
@@ -62,10 +62,10 @@
   "componentStoreScanPublicUiQualified": false,
   "componentStoreScanError": null,
   "publishedAppUpdateScope": "Separate owned published MadClean UI query; metadata discovery only, no installation or package identities.",
-  "publishedAppUpdateResult": "failure",
+  "publishedAppUpdateResult": "success",
   "publishedAppUpdateArtifactOutcome": "success",
   "publishedAppUpdateReportPresent": true,
-  "publishedAppUpdateQualified": false,
+  "publishedAppUpdateQualified": true,
   "publishedAppUpdateError": null,
   "sfcClientLifecycleScope": "Separate disposable-runner fixed SFC verify-only client lifecycle; Windows-managed diagnostic writes, no repair and no Windows integrity verdict.",
   "sfcClientLifecycleResult": "failure",
@@ -92,7 +92,7 @@
     },
     {
       "name": "tool-28.png",
-      "sha256": "1f91f2f4ec8ffe10b23f51bcc93d0503ed8aa918f7d41148acf128590ccd9b50"
+      "sha256": "5205c1827e070ac5e2f3e2ded38c1cc69b236f0258261e891aeca50344ee8078"
     },
     {
       "name": "tool-18.png",
@@ -100,11 +100,11 @@
     },
     {
       "name": "tool-20.png",
-      "sha256": "b6d8ac2601728f164e46863deeba19c371a9d6e8e7595ceb24384bdca1643c13"
+      "sha256": "0566084914a5e81b20e90aeff67eb366595f7bc708360a21661511a2a1571def"
     },
     {
       "name": "tool-21.png",
-      "sha256": "cbd1a5439f97ebae71a8da6b4cb00225dac5f3a7788f5bc588004d007ee10a85"
+      "sha256": "993e69f63b09fc78ad711bf2a0479224201661e0633052106187bf63a7900a54"
     },
     {
       "name": "tool-19.png",
