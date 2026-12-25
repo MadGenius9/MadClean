@@ -22,7 +22,7 @@ A successful empty Available response means no accepted covered records were ret
 
 ## UI and privacy
 
-The existing desktop view was extracted into a native UserControl without changing source commands or bindings. The default source tab remains Desktop registrations. Package data has its own collection, selected details, attempt/status and bounded cancellable publication. Source changes do not auto-query. Shared local Name/Publisher search filters both loaded sources while retaining separate full data and ARP baselines; hidden selections are cleared. An incomplete/cancelled package read clears partial displayed results instead of presenting them as complete.
+The existing desktop view was extracted into a native UserControl without changing source commands or bindings. The page opens on Uninstall an app; these two sources are the tabs after it. Package data has its own collection, selected details, attempt/status and bounded cancellable publication. Source changes do not auto-query. Shared local Name/Publisher search filters both loaded sources while retaining separate full data and ARP baselines; hidden selections are cleared. An incomplete/cancelled package read clears partial displayed results instead of presenting them as complete.
 
 No package values or search text enter the enum-only local activity log. The native validation check exports only state/count/provenance/schema booleans, never package names/IDs/versions/SIDs/flags/provider messages. Initial package-tab screenshots are taken with empty unchecked data, before the separate actual ARP search workflow. No images follow populated UI metadata.
 

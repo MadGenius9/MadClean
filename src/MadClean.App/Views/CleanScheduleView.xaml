@@ -1,0 +1,19 @@
+<UserControl x:Class="MadClean.App.Views.CleanScheduleView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="0,0,0,24">
+        <TextBlock Text="Clean automatically" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="{Binding CleanScheduleStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="CleanScheduleStatus" AutomationProperties.LiveSetting="Polite"/>
+        <WrapPanel Margin="0,4,0,8">
+            <CheckBox Content="Temp files" IsChecked="{Binding ScheduleTemp, Mode=TwoWay}" Foreground="#ECF1FB" Margin="0,4,20,4"/>
+            <CheckBox Content="Browser cache" IsChecked="{Binding ScheduleCache, Mode=TwoWay}" Foreground="#ECF1FB" Margin="0,4,20,4"/>
+            <CheckBox Content="Browser history" IsChecked="{Binding ScheduleHistory, Mode=TwoWay}" Foreground="#ECF1FB" Margin="0,4,20,4"/>
+            <CheckBox Content="Browser cookies (signs you out of websites)" IsChecked="{Binding ScheduleCookies, Mode=TwoWay}" Foreground="#ECF1FB" Margin="0,4,20,4"/>
+        </WrapPanel>
+        <WrapPanel Margin="0,0,0,8">
+            <ComboBox MinWidth="160" ItemsSource="{Binding CleanDays}" SelectedItem="{Binding SelectedCleanDay, Mode=TwoWay}" DisplayMemberPath="Title" Margin="0,0,10,0" AutomationProperties.Name="Which day to clean"/>
+            <ComboBox MinWidth="120" ItemsSource="{Binding CleanHours}" SelectedItem="{Binding SelectedCleanHour, Mode=TwoWay}" DisplayMemberPath="Title" Margin="0,0,10,0" AutomationProperties.Name="What time to clean"/>
+            <Button Content="Save schedule" Command="{Binding SaveCleanScheduleCommand}" AutomationProperties.AutomationId="SaveCleanSchedule"/>
+            <Button Content="Turn off" Command="{Binding RemoveCleanScheduleCommand}" Background="#343E52" Foreground="White" AutomationProperties.AutomationId="RemoveCleanSchedule"/>
+        </WrapPanel>
+        <TextBlock Text="This cleans without asking each time. It follows the same rules as Clean this PC: temp files go to the Recycle Bin, open browsers are left alone, and saved passwords are never touched. If the PC was off, it runs when you are next signed in." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

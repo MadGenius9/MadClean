@@ -31,7 +31,7 @@ internal static partial class UiCapture
         }
         model.SelectedPage = 6; await Idle(window);
         var sources = Descendants<TabControl>(window).Single(control => AutomationProperties.GetName(control) == "Installed application sources");
-        sources.SelectedIndex = 1; await Idle(window);
+        sources.SelectedIndex = 2; await Idle(window);
         var grid = Descendants<DataGrid>(window).Single(control => AutomationProperties.GetName(control) == "Loaded current-user Windows package registrations");
         var preview = Descendants<Button>(window).Single(control => AutomationProperties.GetName(control) == "Preview selected package family Settings destination");
         var open = Descendants<Button>(window).Single(control => AutomationProperties.GetName(control) == "Open reviewed package family Settings destination");

@@ -137,6 +137,17 @@ internal static partial class UiCapture
                         throw new SmokeAssertionException("ui-tool-route");
                     if (link.Page == 6)
                     {
+                        var sources = Descendants<TabControl>(window).Single(control => AutomationProperties.GetName(control) == "Installed application sources");
+                        if (sources.SelectedIndex != 0 || sources.Items.Count != 3 || sources.Items[0] is not TabItem { Header: "Uninstall an app" } ||
+                            sources.Items[1] is not TabItem { Header: "Desktop registrations" } || sources.Items[2] is not TabItem { Header: "Windows packages" })
+                            throw new SmokeAssertionException("ui-package-source-tabs");
+                        var uninstall = Descendants<Button>(window).Single(button => Equals(button.Content, "Uninstall selected"));
+                        var confirmUninstall = Descendants<Button>(window).Single(button => Equals(button.Content, "Yes, uninstall"));
+                        if (!ReferenceEquals(uninstall.Command, model.UninstallProgramCommand) || uninstall.IsEnabled || !uninstall.IsVisible ||
+                            !ReferenceEquals(confirmUninstall.Command, model.ConfirmUninstallProgramCommand) || confirmUninstall.IsVisible || model.RemovablePrograms.Count != 0)
+                            throw new SmokeAssertionException("ui-app-removal-binding");
+                        sources.SelectedIndex = 1;
+                        await Idle(window);
                         var verify = Descendants<Button>(window).Single(button => Equals(button.Content, "Verify selected MSI metadata"));
                         if (!ReferenceEquals(verify.Command, model.VerifyMsiRegistrationCommand) || verify.IsEnabled ||
                             !verify.IsVisible || !ValidSize(verify))
@@ -167,11 +178,7 @@ internal static partial class UiCapture
                         }
                         // Actual scrolled subview, not a new navigation route or synthetic data.
                         Capture(window, output, "tool-20.png", report);
-                        var sources = Descendants<TabControl>(window).Single(control => AutomationProperties.GetName(control) == "Installed application sources");
-                        if (sources.SelectedIndex != 0 || sources.Items.Count != 2 ||
-                            sources.Items[0] is not TabItem { Header: "Desktop registrations" } || sources.Items[1] is not TabItem { Header: "Windows packages" })
-                            throw new SmokeAssertionException("ui-package-source-tabs");
-                        sources.SelectedIndex = 1;
+                        sources.SelectedIndex = 2;
                         await Idle(window);
                         AssertNoInventory(model);
                         var readPackages = Descendants<Button>(window).Single(button => Equals(button.Content, "Read Windows packages"));
@@ -184,9 +191,9 @@ internal static partial class UiCapture
                         Capture(window, output, "tool-21.png", report);
                         // The later actual-ARP search proof uses the desktop textbox. Restore
                         // the real nested source before any data load; never capture loaded data.
-                        sources.SelectedIndex = 0;
+                        sources.SelectedIndex = 1;
                         await Idle(window);
-                        if (sources.SelectedIndex != 0) throw new SmokeAssertionException("ui-package-source-restore");
+                        if (sources.SelectedIndex != 1) throw new SmokeAssertionException("ui-package-source-restore");
                     }
                     if (link.Page == 8) Capture(window, output, "tool-19.png", report);
                     if (link.Page == 13)

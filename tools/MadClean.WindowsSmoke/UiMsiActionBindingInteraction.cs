@@ -29,7 +29,7 @@ internal static partial class UiCapture
         }
         model.SelectedPage = 6; await Idle(window);
         var sources = Descendants<TabControl>(window).Single(control => AutomationProperties.GetName(control) == "Installed application sources");
-        sources.SelectedIndex = 0; await Idle(window);
+        sources.SelectedIndex = 1; await Idle(window);
         var grid = Descendants<DataGrid>(window).Single(control => AutomationProperties.GetName(control) == "Loaded installed-app registrations");
         var button = Descendants<Button>(window).Single(control => AutomationProperties.GetName(control) == "Recheck selected MSI current-user and machine binding");
         var status = Descendants<TextBlock>(window).Single(control => AutomationProperties.GetName(control) == "Selected MSI context-binding status");

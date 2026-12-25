@@ -10,17 +10,21 @@ public sealed partial class StructuredWingetInventory
     /// Installs one offered update with WinGet's silent mode. Waits for the installer to finish however long it takes:
     /// walking away from a running installer would let the next one start on top of it.
     /// </summary>
-    public async Task<AppUpgradeOutcome> UpgradeAsync(AppPackageMetadataRequest request, IProgress<string>? progress)
+    public Task<AppUpgradeOutcome> UpgradeAsync(AppPackageMetadataRequest request, IProgress<string>? progress) =>
+        RunOwnedAsync("MadClean WinGet app update", owner => owner.Upgrade(request, progress), problem => new AppUpgradeOutcome(false, false, problem));
+
+    /// <summary>One WinGet job at a time, on its own thread, owned until WinGet really returns.</summary>
+    private static async Task<T> RunOwnedAsync<T>(string name, Func<QueryOwner, T> work, Func<string, T> problem)
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return new(false, false, "App updates need Windows 11.");
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return problem("This needs Windows 11.");
         var owner = new QueryOwner();
         lock (Gate)
         {
-            if (pending is not null) return new(false, false, "WinGet is still busy with earlier work. Scan again when it is done.");
+            if (pending is not null) return problem("WinGet is still busy with earlier work. Try again when it is done.");
             pending = owner;
         }
-        var finished = new TaskCompletionSource<AppUpgradeOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Finish(AppUpgradeOutcome outcome)
+        var finished = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Finish(T outcome)
         {
             lock (Gate) { if (ReferenceEquals(pending, owner)) pending = null; }
             finished.TrySetResult(outcome);
@@ -29,24 +33,24 @@ public sealed partial class StructuredWingetInventory
         {
             new Thread(() =>
             {
-                AppUpgradeOutcome outcome;
+                T outcome;
                 bool initialized = false;
                 try
                 {
                     Marshal.ThrowExceptionForHR(Native.CoInitializeEx(IntPtr.Zero, 0));
                     initialized = true;
-                    outcome = owner.Upgrade(request, progress);
+                    outcome = work(owner);
                 }
-                catch (Exception error) { outcome = new(false, false, $"WinGet stopped unexpectedly (code 0x{error.HResult:X8})."); }
+                catch (Exception error) { outcome = problem($"WinGet stopped unexpectedly (code 0x{error.HResult:X8})."); }
                 finally
                 {
                     GC.KeepAlive(owner.Retained);
                     if (initialized) Native.CoUninitialize();
                 }
                 Finish(outcome);
-            }) { IsBackground = true, Name = "MadClean WinGet app update" }.Start();
+            }) { IsBackground = true, Name = name }.Start();
         }
-        catch (Exception error) when (error is ThreadStateException or OutOfMemoryException) { Finish(new(false, false, "The update could not start.")); }
+        catch (Exception error) when (error is ThreadStateException or OutOfMemoryException) { Finish(problem("This could not start.")); }
         return await finished.Task.ConfigureAwait(false);
     }
 

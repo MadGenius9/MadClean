@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -36,7 +35,7 @@ public sealed class JunkGroup(JunkKind kind, string name, IReadOnlyList<JunkFile
 
 public sealed partial class MainViewModel
 {
-    private readonly JunkCleaner junkCleaner = new(new ShellRecycler(), IsProcessRunning);
+    private readonly JunkCleaner junkCleaner = new(new ShellRecycler(), ScheduledCleaning.IsProcessRunning);
     private readonly CleanHistory cleanHistory = new(LocalDataFile("clean-history.jsonl"));
     private IReadOnlyList<BrowserProfile> junkBrowsers = [];
     private string junkStatus = "Finds old temp files and browser leftovers. Nothing is removed until you confirm.";
@@ -150,12 +149,5 @@ public sealed partial class MainViewModel
         var window = Application.Current?.MainWindow;
         JunkStatus = ShellRecycler.EmptyBin(window == null ? IntPtr.Zero : new WindowInteropHelper(window).Handle)
             ? "The Recycle Bin is empty." : "The Recycle Bin was not emptied. It may already be empty, or you chose No.";
-    }
-
-    private static bool IsProcessRunning(string name)
-    {
-        var found = Process.GetProcessesByName(name);
-        foreach (var process in found) process.Dispose();
-        return found.Length > 0;
     }
 }

@@ -4,7 +4,7 @@ using Microsoft.Management.Deployment;
 
 namespace MadClean.Windows.WinGet;
 
-/// <summary>WinGet queries used by the App and development harness. Everything here only reads, except UpgradeAsync.</summary>
+/// <summary>WinGet queries used by the App and development harness. Everything here only reads, except UpgradeAsync and UninstallAsync.</summary>
 public sealed partial class StructuredWingetInventory : IStructuredWingetInventory, IAppPackageMetadataInventory, IAppInstallerReviewInventory
 {
     private static readonly object Gate = new();
@@ -246,6 +246,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             Create<PackageManager>(new("C53A4F16-787E-42A4-B304-29EFFB4BF597"), observeStage);
         internal static FindPackagesOptions Find() => Create<FindPackagesOptions>(new("572DED96-9C60-4526-8F92-EE7D91D38C1A"));
         internal static InstallOptions InstallerReviewOptions() => Create<InstallOptions>(new("1095F097-EB96-453B-B4E6-1613637F3B14"));
+        internal static UninstallOptions Uninstall() => Create<UninstallOptions>(new("E1D9A11E-9F85-4D87-9C17-2B93143ADB8D"));
         internal static PackageMatchFilter MatchFilter() => Create<PackageMatchFilter>(new("D02C9DAF-99DC-429C-B503-4E504E4AB000"));
         internal static CreateCompositePackageCatalogOptions Composite() => Create<CreateCompositePackageCatalogOptions>(new("526534B8-7E46-47C8-8416-B1685C327D37"));
         internal static AuthenticationArguments Authentication() => Create<AuthenticationArguments>(new("BA580786-BDE3-4F6C-B8F3-44698AC8711A"));
