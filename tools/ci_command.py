@@ -47,6 +47,8 @@ def run(label, command, root, environment):
 def main():
     if len(sys.argv)<4 or sys.argv[2]!='--':
         print('Usage: ci_command.py <fixed-stage> -- <development command>',file=sys.stderr); return 1
+    # A runner's console encoding must not hide the output of a failing test.
+    if hasattr(sys.stdout,'reconfigure'): sys.stdout.reconfigure(errors='replace')
     try: return run(sys.argv[1],sys.argv[3:],Path.cwd(),dict(os.environ))
     except (OSError,ValueError):
         print('Development CI command could not be started/captured.',file=sys.stderr); return 1

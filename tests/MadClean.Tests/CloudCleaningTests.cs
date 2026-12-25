@@ -23,7 +23,7 @@ public sealed class CloudCleaningTests : IDisposable
     private CloudCleaner Cleaner() => new(recycler, online.Contains);
     private string Put(string name, byte fill, long size = CloudCleaner.SmallestCopy)
     {
-        string path = Path.Combine(root, name);
+        string path = Path.GetFullPath(Path.Combine(root, name));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var bytes = new byte[size]; bytes[^1] = fill; // Only the last byte differs.
         File.WriteAllBytes(path, bytes);
