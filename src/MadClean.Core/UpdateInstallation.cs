@@ -30,7 +30,7 @@ public sealed record UpdateInstallResult(DateTimeOffset FinishedUtc, UpdateKind 
 /// <summary>Provider-neutral outcome of one app upgrade, before it is checked against a second scan.</summary>
 public sealed record AppUpgradeOutcome(bool Succeeded, bool RestartNeeded, string Detail);
 
-/// <summary>What one scan will install without asking again, and what it deliberately leaves alone.</summary>
+/// <summary>What one scan found that MadClean can install, and what it deliberately leaves alone.</summary>
 public sealed record UpdatePlan(IReadOnlyList<AppUpdate> Apps, IReadOnlyList<SystemUpdate> Drivers, IReadOnlyList<UpdateInstallResult> LeftAlone)
 {
     public const int DriverLimit = 64;
@@ -85,6 +85,30 @@ public sealed record UpdatePlan(IReadOnlyList<AppUpdate> Apps, IReadOnlyList<Sys
 
     private static IEnumerable<T> Usable<T>(CheckResult<T>? result) =>
         result is { State: CheckState.Available or CheckState.Partial } ? result.Items : [];
+}
+
+/// <summary>One line of the list the owner ticks. Exactly one of App and Driver is set when MadClean can install it.</summary>
+public sealed record UpdateOffer(UpdateKind Kind, string Id, string Name, string Versions, string Note, AppUpdate? App = null, SystemUpdate? Driver = null)
+{
+    public bool CanInstall => App != null || Driver != null;
+
+    public static IReadOnlyList<UpdateOffer> List(UpdatePlan plan) =>
+    [
+        .. plan.Apps.Select(app => new UpdateOffer(UpdateKind.App, app.Id, app.Name, $"{app.InstalledVersion} → {app.AvailableVersion}", "", App: app)),
+        .. plan.Drivers.Select(driver => new UpdateOffer(UpdateKind.Driver, driver.Identity, driver.Title, "", "", Driver: driver)),
+        .. plan.LeftAlone.Where(item => item.State != UpdateInstallState.Skipped).Select(item => new UpdateOffer(item.Kind, item.Id, item.Name, item.Versions, item.Detail))
+    ];
+
+    public static string Summary(IReadOnlyList<UpdateOffer> offers, bool appsChecked, bool driversChecked)
+    {
+        if (!appsChecked && !driversChecked) return "Neither WinGet nor Windows Update answered. Check your connection and try again.";
+        int ready = offers.Count(offer => offer.CanInstall);
+        var parts = new List<string> { ready == 0 ? "No updates to install were found." : $"{ready} {(ready == 1 ? "update" : "updates")} found. Tick the ones you want, then choose Update ticked." };
+        if (offers.Any(offer => offer.Kind == UpdateKind.Firmware)) parts.Add("A BIOS or firmware update is available. See the list.");
+        if (!appsChecked) parts.Add("Apps were not checked, because WinGet did not answer.");
+        if (!driversChecked) parts.Add("Drivers were not checked, because Windows Update did not answer.");
+        return string.Join(' ', parts);
+    }
 }
 
 /// <summary>Result sent back by the one-time administrator process.</summary>

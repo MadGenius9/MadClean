@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-LABELS = {'sdk','restore','build','publisher-tests','core-tests','publish','smoke','native-abi','journal-native-abi','shortcut-control','startup-publish','update-discovery','update-install','junk-cleaning','startup-switch','app-removal','clean-schedule','structured-winget-publish','structured-winget-published','app-update-ui','published-app-updates','sdk-journal-reference','local-repair-review','local-update-history','existing-journal-reader'}
+LABELS = {'sdk','restore','build','publisher-tests','core-tests','publish','smoke','native-abi','journal-native-abi','shortcut-control','startup-publish','update-discovery','update-install','junk-cleaning','startup-switch','app-removal','clean-schedule','health-check','app-sleep','cloud-cleaning','update-ticks','structured-winget-publish','structured-winget-published','app-update-ui','published-app-updates','sdk-journal-reference','local-repair-review','local-update-history','existing-journal-reader'}
 MAX_LOG = 262_144
 
 _spec = importlib.util.spec_from_file_location("madclean_capture_scrubber", Path(__file__).with_name("ci_diagnostics.py"))
@@ -47,6 +47,8 @@ def run(label, command, root, environment):
 def main():
     if len(sys.argv)<4 or sys.argv[2]!='--':
         print('Usage: ci_command.py <fixed-stage> -- <development command>',file=sys.stderr); return 1
+    # A runner's console encoding must not hide the output of a failing test.
+    if hasattr(sys.stdout,'reconfigure'): sys.stdout.reconfigure(errors='replace')
     try: return run(sys.argv[1],sys.argv[3:],Path.cwd(),dict(os.environ))
     except (OSError,ValueError):
         print('Development CI command could not be started/captured.',file=sys.stderr); return 1

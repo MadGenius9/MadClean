@@ -6,13 +6,13 @@ Development now continues from the explicitly reconstructed local recovery check
 
 MadClean is for the owner's own PC, to replace the paid version of CCleaner. It is not being released to others. The owner approved adding real actions, in this order:
 
-1. App and driver updates: one scan, then download and install what it found without asking per item. Keep a skip list, a record of every change, and a restore point before driver installs.
+1. App and driver updates: one scan lists what has an update, each with its own unticked checkbox, and only the ticked ones are downloaded and installed (owner decision, 2026-12-25, replacing install-everything). Keep a skip list, a record of every change, and a restore point before driver installs.
 2. Temp-file and browser cleaning (cache, history, cookies), scheduled cleaning, startup on/off, and uninstalling. The owner chooses what is cleaned. Never touch saved passwords.
 3. A one-click health check, putting background apps to sleep, and cloud drive cleanup. File recovery is optional and last.
 
 Where an older rule below forbids one of these actions outright, or requires a preview and confirmation for each item, this decision wins for that action. Everything else below still applies, including honest Unknown states and never reporting a failed or unfinished action as done. A gate opens only in the change that implements and tests its action.
 
-Implemented so far: item 1. **Scan and update** (`UpdateInstallViewModel`) is the only path that installs updates. **Check updates** and every review screen stay read-only.
+Implemented so far: item 1. **Update ticked** (`UpdateInstallViewModel`) is the only path that installs updates, and only ticked ones. Scanning, **Check updates** and every review screen stay read-only.
 - Apps go through `StructuredWingetInventory.UpgradeAsync` (WinGet COM, silent, hash mismatch refused). An app is "Updated" only when a second scan shows a new version.
 - Drivers go through `DriverUpdateInstaller`: one administrator copy of MadClean per run, accepting only Windows Update IDs. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
 - `--update-install-validation` proves this on a disposable GitHub runner. It cannot prove a real driver install or restore point there; only the owner's PC can.
@@ -36,6 +36,17 @@ Item 2, uninstall part: `StructuredWingetInventory.UninstallAsync` is the only c
 - It runs the app's own uninstaller through WinGet. MadClean never deletes program folders or registry entries, and never keeps or logs an uninstall command.
 - An app is "Removed" only when a complete fresh list no longer has it. App Installer, the Store and Windows Security are refused.
 - The older MSI request workflow stays gated. `--app-removal-validation` proves this on a disposable GitHub runner.
+
+Item 3, health check part: `MainViewModel.RunHealthCheckAsync` runs the existing checks and `HealthPolicy` words the result. A check that did not answer is "Not checked", never "Good".
+- Fixing reuses `CleanJunkAsync` after a Yes. Updates it finds are listed on the Updates page for the owner to tick, never installed from here.
+
+Item 3, sleep part: `AppSleeper` turns off an app's automatic services, tasks and startup entries, and wakes exactly what `SleepRecord` says it turned off.
+- The record is saved before anything changes. Never overwrite one that cannot be read.
+- The administrator copy looks up every part itself. Windows, Microsoft and security programs are never listed or changed, and no process is killed.
+
+Item 3, cloud part: `CloudCleaner` lists large files and identical copies in synced folders. It works on local files only and never signs in to a cloud service.
+- Online-only files are never read, because that downloads them, and never removed. When it cannot tell, a file counts as online-only.
+- Removal goes to the Recycle Bin, nothing is ticked in advance, and one copy of each set always stays.
 
 Limits that stay:
 - BIOS/firmware is never downloaded or installed by MadClean, but MadClean must tell the owner when an update exists, with a link to the official page. If it cannot tell for their model, it must say so.

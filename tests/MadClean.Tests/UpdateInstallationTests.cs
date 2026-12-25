@@ -35,6 +35,18 @@ public sealed class UpdateInstallationTests : IDisposable
     }
 
     [Fact]
+    public void TheListOffersATickOnlyForWhatMadCleanCanInstall()
+    {
+        Skips().Add(new(UpdateKind.App, "skipped", "app"));
+        var offers = UpdateOffer.List(UpdatePlan.Create(Found(App("a"), App("skipped")), Found(Offer(DriverId), Offer(OtherId, "Firmware", "Firmware")), Skips(), Now));
+        Assert.Equal([("a", true), (DriverId, true), (OtherId, false)], offers.Select(offer => (offer.Id, offer.CanInstall)));
+        string summary = UpdateOffer.Summary(offers, true, false);
+        Assert.StartsWith("2 updates found.", summary, StringComparison.Ordinal);
+        Assert.Contains("BIOS", summary, StringComparison.Ordinal); Assert.Contains("Drivers were not checked", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("No updates", UpdateOffer.Summary([], false, false), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SkipListIsHonoredForAppsAndDriversAndSurvivesReload()
     {
         Assert.True(Skips().Add(new(UpdateKind.App, "A", "app")));

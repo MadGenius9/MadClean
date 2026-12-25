@@ -69,13 +69,16 @@ public sealed partial class MainViewModel
     public void ExplainCleaningCloseBlock() => Status = "Cleaning is still running. Cancel it first, or wait a moment.";
     private IEnumerable<JunkFile> ChosenJunk() => JunkGroups.Where(group => group.IsSelected).SelectMany(group => group.Files);
 
-    private async Task FindJunkAsync()
+    private bool junkScanComplete;
+
+    /// <summary>False when the scan did not finish.</summary>
+    private async Task<bool> FindJunkAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy) return false;
         var preferences = LoadCleanupPreferences();
         InvalidateCleanupPreview("Choose Scan local to rebuild the detailed preview.");
         JunkGroups.Clear(); SelectedJunkGroup = null; SelectedJunkFile = null;
-        if (preferences.Error != null) { JunkStatus = preferences.Error; return; }
+        if (preferences.Error != null) { JunkStatus = preferences.Error; return false; }
         using var source = new CancellationTokenSource();
         cancellation = source; IsBusy = true; JunkStatus = "Looking for junk…";
         try
@@ -87,22 +90,29 @@ public sealed partial class MainViewModel
                 JunkGroups.Add(new(group.Key.Kind, group.Key.Group, group.OrderByDescending(file => file.Bytes).ToArray()));
             JunkStatus = string.Join(' ', new[] { scan.Files.Count == 0 ? "No junk was found." : $"Found {Display.Bytes(scan.Files.Sum(file => file.Bytes))}. Untick anything you want to keep." }
                 .Concat(scan.Notes));
+            junkScanComplete = scan.Complete;
+            return true;
         }
-        catch (OperationCanceledException) { JunkStatus = "Cancelled. Nothing was removed."; }
-        catch (Exception) { JunkStatus = "The scan stopped unexpectedly. Nothing was removed."; }
+        catch (OperationCanceledException) { JunkStatus = "Cancelled. Nothing was removed."; return false; }
+        catch (Exception) { JunkStatus = "The scan stopped unexpectedly. Nothing was removed."; return false; }
         finally { cancellation = null; IsBusy = false; }
     }
 
     private void AskToClean()
     {
+        if (!ChosenJunk().Any()) return;
+        JunkStatus = DescribeChosenJunk() + " Continue?";
+        JunkConfirming = true;
+    }
+
+    private string DescribeChosenJunk()
+    {
         var chosen = ChosenJunk().ToArray();
-        if (chosen.Length == 0) return;
         long recycled = chosen.Where(file => file.Kind == JunkKind.TempFiles).Sum(file => file.Bytes), deleted = chosen.Sum(file => file.Bytes) - recycled;
         var parts = new List<string>();
         if (recycled > 0) parts.Add($"{Display.Bytes(recycled)} of temp files will go to the Recycle Bin.");
         if (deleted > 0) parts.Add($"{Display.Bytes(deleted)} of browser data will be deleted for good. Close your browsers first.");
-        JunkStatus = parts.Count == 0 ? "The chosen files are empty, and will still be removed. Continue?" : string.Join(' ', parts) + " Continue?";
-        JunkConfirming = true;
+        return parts.Count == 0 ? "The chosen files are empty, and will still be removed." : string.Join(' ', parts);
     }
 
     private async Task CleanJunkAsync()

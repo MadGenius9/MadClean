@@ -68,7 +68,7 @@ public static class StartupSwitches
         return StartupSwitchPolicy.IsEnabled(approved?.GetValue(name) as byte[]);
     }
 
-    private static void Write(StartupPlace place, string name, bool enable)
+    internal static void Write(StartupPlace place, string name, bool enable)
     {
         // Only entries that exist now, so this can never leave records for made-up names.
         if (!Entries(place).Any(entry => entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException();
@@ -99,7 +99,7 @@ public static class StartupSwitches
             .Select(name => (name, StartupSwitchPolicy.ProgramPath(run.GetValue(name) as string))).ToList();
     }
 
-    private static string Publisher(string path)
+    internal static string Publisher(string path)
     {
         try
         {

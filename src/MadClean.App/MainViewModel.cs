@@ -37,6 +37,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         InitializeUpdateInstall();
         InitializeJunkCleaning();
         InitializeCleanSchedule();
+        InitializeHealthCheck();
+        InitializeAppSleep();
+        InitializeCloudCleaning();
         InitializeStartupSwitches();
         InitializeAppRemoval();
         InitializeDiscovery();
@@ -90,6 +93,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         if (TryRequestSfcObservationStopFromUi()) return;
         if (TryRequestComponentStoreStopFromUi()) return;
         if (ExplainCommittedMsiUninstallCancel()) return;
+        healthStopped = healthActive;
         cancellation?.Cancel();
     }
     public void Shutdown()

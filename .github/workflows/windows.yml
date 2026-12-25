@@ -228,12 +228,24 @@ jobs:
         run: python tools/ci_command.py junk-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --junk-cleaning-validation
       - name: Save, run and remove a cleaning schedule
         run: python tools/ci_command.py clean-schedule -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --clean-schedule-validation
+      - name: Run the health check in the real window and fix the junk it finds
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/ci_command.py health-check -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --health-check-validation
+      - name: Put a made-up background app to sleep and wake it
+        run: python tools/ci_command.py app-sleep -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --app-sleep-validation
+      - name: Find and recycle an extra copy in made-up cloud folders
+        run: python tools/ci_command.py cloud-cleaning -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --cloud-cleaning-validation
       - name: Turn startup entries off and on again
         run: python tools/ci_command.py startup-switch -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --startup-switch-validation
       - name: Update two old apps and exercise the administrator driver route
         env:
           PYTHONUTF8: '1' # WinGet prints block characters that the runner's default encoding cannot.
         run: python tools/ci_command.py update-install -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --update-install-validation
+      - name: Tick one of two updates in the real window and install only that one
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/ci_command.py update-ticks -- dotnet run --project tools/MadClean.WindowsSmoke/MadClean.WindowsSmoke.csproj -c Release --no-build -- --update-ticks-validation
       - name: Uninstall five apps the step above or this one installed
         env:
           PYTHONUTF8: '1'

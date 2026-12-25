@@ -70,7 +70,7 @@ internal static class UpdateInstallValidation
         return passed ? 0 : 1;
     }
 
-    private static async Task<string?> PreviousVersionAsync(string winget, string id)
+    internal static async Task<string?> PreviousVersionAsync(string winget, string id)
     {
         using var list = Process.Start(new ProcessStartInfo(winget, ["show", "--id", id, "--exact", "--versions", "--source", "winget",
             "--accept-source-agreements", "--disable-interactivity"]) { UseShellExecute = false, RedirectStandardOutput = true })!;

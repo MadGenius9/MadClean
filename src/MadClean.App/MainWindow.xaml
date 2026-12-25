@@ -78,7 +78,7 @@
                                             <local:SymbolIcon Glyph="&#xE72A;" FontSize="21" Foreground="#C9EDFF" Margin="28,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <TextBlock Text="Read-only checks. You stay in control." FontSize="14" Foreground="#A9BCD4" Margin="0,16,0,30"/>
+                                    <TextBlock FontSize="14" Foreground="#A9BCD4" Margin="0,16,0,30"><Run Text="Read-only checks. To fix things too, "/><Hyperlink Command="{Binding OpenHealthCheckCommand}" Foreground="#8FD7FF" AutomationProperties.AutomationId="OpenHealthCheck">run a health check</Hyperlink><Run Text="."/></TextBlock>
                                     <Border BorderBrush="#284051" BorderThickness="0,1,0,0">
                                         <StackPanel>
                                             <Button Style="{StaticResource InspectionLink}" Command="{Binding OpenCleanupPageCommand}" AutomationProperties.AutomationId="MadClean.Overview.CleanupStatus" AutomationProperties.ItemStatus="{Binding CleanupSummary}" AutomationProperties.Name="Storage and temporary files: review cleanup preview">
@@ -309,11 +309,13 @@
                         <StackPanel>
                             <TextBlock Text="Update center" Style="{StaticResource SectionTitle}"/>
                             <WrapPanel Margin="0,8,0,4">
-                                <Button Content="Scan and update" Command="{Binding ScanAndUpdateCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="ScanAndUpdate" AutomationProperties.HelpText="Finds app and driver updates and installs everything not on your skip list"/>
+                                <Button Content="Scan for updates" Command="{Binding ScanForUpdatesCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="ScanForUpdates" AutomationProperties.HelpText="Lists app and driver updates. Installs nothing"/>
+                                <Button Content="Update ticked" Command="{Binding UpdateTickedCommand}" FontSize="16" Padding="22,10" AutomationProperties.AutomationId="UpdateTicked" AutomationProperties.HelpText="Downloads and installs only the updates you ticked"/>
                                 <TextBlock Text="Restart Windows to finish some updates." Foreground="#FFD27A" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding UpdateRestartNeeded, Converter={StaticResource BooleanVisibility}}"/>
                             </WrapPanel>
                             <TextBlock Text="{Binding UpdateRunStatus}" Style="{StaticResource Caption}" AutomationProperties.AutomationId="UpdateRunStatus" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock Text="Check updates only looks. BIOS and firmware are never installed. An unchecked item is never shown as up to date." Style="{StaticResource Caption}"/>
+                            <TextBlock Text="Only what you tick is installed. Save your work first, because installers can close apps. BIOS and firmware are listed but never installed." Style="{StaticResource Caption}"/>
+                            <views:UpdateOffersView Visibility="{Binding HasUpdateOffers, Converter={StaticResource BooleanVisibility}}"/>
                         </StackPanel>
                         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
                             <TabControl.Resources>
@@ -707,6 +709,9 @@
             <TabItem Header="Guided Windows workflows"><views:GuidedWindowsView/></TabItem>
             <TabItem Header="Windows integrity tools"><views:SystemToolsView/></TabItem>
             <TabItem Header="Startup recovery previews"><views:StartupActionsView/></TabItem>
+            <TabItem Header="Health check"><views:HealthCheckView/></TabItem>
+            <TabItem Header="Put apps to sleep"><views:AppSleepView/></TabItem>
+            <TabItem Header="Clean cloud drives"><views:CloudCleaningView/></TabItem>
         </local:PageHost>
         <Border Grid.Row="4" BorderBrush="#294256" BorderThickness="0,1,0,0" Background="#162A3B" Padding="28,10">
             <StackPanel>
