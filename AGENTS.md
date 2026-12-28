@@ -146,7 +146,7 @@ When editing GitHub workflows, validate GitHub Actions expressions and structure
 
 ## Visual reference and presentation
 
-The supplied navy/blue concept is a visual reference only. Keep horizontal primary navigation, all secondary modules reachable through More tools, and the existing native WPF architecture. Inspect this PC runs local inventory only; online discovery is a separate explicit action. Never copy the concept’s sample capacity/status values into production. The storage ring represents free space for a named selected drive only after a valid Available/Partial result; preserve quota, partial, unknown, failure and timestamp/source information. Decorative geometry is not measured health. Native-frame differences and Windows rendering/fidelity limits belong in docs/UI.md; Linux compilation is not a screenshot comparison.
+The supplied navy/blue concept is a visual reference only. Keep horizontal primary navigation, all secondary modules reachable through More tools, and the existing native WPF architecture. Inspect this PC runs the local inventory and then the same app and driver update scan as the Updates page (requested by the user on 2026-12-28). It lists updates unticked and never installs anything. Never copy the concept’s sample capacity/status values into production. The storage ring represents free space for a named selected drive only after a valid Available/Partial result; preserve quota, partial, unknown, failure and timestamp/source information. Decorative geometry is not measured health. Native-frame differences and Windows rendering/fidelity limits belong in docs/UI.md; Linux compilation is not a screenshot comparison.
 
 ## Validation and review
 

@@ -35,7 +35,7 @@
             <TextBlock Grid.Column="1" Text="READ-ONLY INSPECTION" FontSize="11" Foreground="#A9BDD3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20,0"/>
             <WrapPanel Grid.Column="2" VerticalAlignment="Center">
                 <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedPage}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
-                <Button Content="Inspect this PC" Command="{Binding ScanCommand}" AutomationProperties.HelpText="Read local disks, temporary-file candidates, startup entries and Defender status"/>
+                <Button Content="Inspect this PC" Command="{Binding InspectCommand}" AutomationProperties.HelpText="Read local disks, temporary-file candidates, startup entries and Defender status, then look online for app and driver updates"/>
                 <Button Content="Check updates" Command="{Binding UpdatesCommand}" Background="#244159" Foreground="White" AutomationProperties.AutomationId="AppCheckUpdates" AutomationProperties.HelpText="Contact configured WinGet and Windows Update services for discovery only"/>
             </WrapPanel>
         </Grid>
@@ -76,8 +76,8 @@
                             <Border Padding="72,46,46,28">
                                 <StackPanel>
                                     <TextBlock FontSize="56" Margin="0,4,0,12" Foreground="#AFBED5"><Run Text="Your PC, " FontWeight="SemiBold" Foreground="#F4F8FF"/><Run Text="clearly understood"/></TextBlock>
-                                    <TextBlock Text="A quick, read-only inspection of the key areas that affect your PC." Foreground="#ABBDD4" FontSize="17" Margin="0,0,0,30"/>
-                                    <Button AutomationProperties.AutomationId="MadClean.Overview.Inspect" Style="{StaticResource InspectButton}" Command="{Binding ScanCommand}" ContentTemplate="{x:Null}" HorizontalAlignment="Left" MinWidth="380" MinHeight="74" AutomationProperties.Name="Inspect this PC" AutomationProperties.HelpText="Read local disk capacity, supported temporary-file candidates, startup entries and Defender status. Online updates require a separate action.">
+                                    <TextBlock Text="Checks the key areas that affect your PC, and looks for app and driver updates." Foreground="#ABBDD4" FontSize="17" Margin="0,0,0,30"/>
+                                    <Button AutomationProperties.AutomationId="MadClean.Overview.Inspect" Style="{StaticResource InspectButton}" Command="{Binding InspectCommand}" ContentTemplate="{x:Null}" HorizontalAlignment="Left" MinWidth="380" MinHeight="74" AutomationProperties.Name="Inspect this PC" AutomationProperties.HelpText="Read local disk capacity, supported temporary-file candidates, startup entries and Defender status. Then look online for app and driver updates. Nothing is installed.">
                                         <StackPanel Orientation="Horizontal">
                                             <local:SymbolIcon Glyph="&#xE721;" FontSize="24" Foreground="White" Margin="0,0,18,0" VerticalAlignment="Center"/>
                                             <TextBlock Text="Inspect this PC" FontSize="22" Foreground="White" VerticalAlignment="Center"/>
@@ -126,9 +126,9 @@
                                                     <local:SymbolIcon Glyph="&#xE895;" FontSize="30" Foreground="#D2DEF0" VerticalAlignment="Center"/>
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                                         <TextBlock Text="App &amp; driver updates" FontSize="19" Foreground="#F2F6FF"/>
-                                                        <TextBlock Text="Separate online check · coverage varies" FontSize="14" Foreground="#A9BDD3" Margin="0,6,0,0"/>
+                                                        <TextBlock Text="See what has an update, then tick what you want" FontSize="14" Foreground="#A9BDD3" Margin="0,6,0,0"/>
                                                     </StackPanel>
-                                                    <Grid Grid.Column="2"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Ellipse Width="16" Height="16" Stroke="#6582A4" StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left"/><TextBlock Grid.Column="1" Text="{Binding UpdateSummary}" FontSize="14" Foreground="#AFBED5" VerticalAlignment="Center"/></Grid>
+                                                    <Grid Grid.Column="2"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Ellipse Width="16" Height="16" Stroke="#6582A4" StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left"/><TextBlock Grid.Column="1" Text="{Binding UpdateSummary}" TextWrapping="Wrap" FontSize="14" Foreground="#AFBED5" VerticalAlignment="Center"/></Grid>
                                                 </Grid>
                                             </Button>
                                         </StackPanel>
@@ -188,7 +188,7 @@
                                                 <Grid Margin="0,0,0,18">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                                     <local:SymbolIcon Glyph="&#xE713;" FontSize="25" Foreground="#D2DEF0" VerticalAlignment="Top"/>
-                                                    <StackPanel Grid.Column="1"><TextBlock Text="No updates installed" FontSize="16"/><TextBlock Text="Online discovery runs only when you choose Check updates." FontSize="12" Foreground="#A9BDD3" Margin="0,5,0,0"/></StackPanel>
+                                                    <StackPanel Grid.Column="1"><TextBlock Text="No updates installed" FontSize="16"/><TextBlock Text="It only looks for them. You tick what to install on the Updates page." FontSize="12" Foreground="#A9BDD3" Margin="0,5,0,0"/></StackPanel>
                                                 </Grid>
                                                 <Grid Margin="0,0,0,12">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

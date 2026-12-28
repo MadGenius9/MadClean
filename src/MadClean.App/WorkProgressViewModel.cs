@@ -14,14 +14,14 @@ public sealed partial class MainViewModel
     private double workFrom, workTo = 1;
     private int workRun;
 
-    public bool ShowWork => IsBusy || healthActive;
+    public bool ShowWork => IsBusy || healthActive || inspectionActive;
     public bool WorkIsOpenEnded => ShowWork && workPercent == null;
     public double WorkPercent => workPercent ?? 0;
     public string WorkLineText => ShowWork ? WorkLine.Format(workPercent, workPrefix + workText, workClock.Elapsed) : "";
 
     private void InitializeWorkProgress() => workTimer.Tick += (_, _) => PropertyChanged?.Invoke(this, new(nameof(WorkLineText)));
 
-    /// <summary>Call whenever something starts or stops. A health check is one piece of work, although its parts start and stop.</summary>
+    /// <summary>Call whenever something starts or stops. A health check or an inspection is one piece of work, although its parts start and stop.</summary>
     private void WorkChanged()
     {
         if (ShowWork && !workTimer.IsEnabled)

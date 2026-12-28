@@ -32,7 +32,7 @@ internal static class UpdateTicksValidation
         {
             if (!command.CanExecute(null)) throw new InvalidOperationException("A button that should work is off. " + model.UpdateRunStatus);
             command.Execute(null);
-            for (var end = DateTime.UtcNow.AddMinutes(minutes); model.IsBusy; await Task.Delay(500))
+            for (var end = DateTime.UtcNow.AddMinutes(minutes); model.ShowWork; await Task.Delay(500))
                 if (DateTime.UtcNow > end) throw new TimeoutException(model.UpdateRunStatus);
             await Task.Delay(1000); // The command finishes its last line after the busy flag clears.
         }
@@ -68,8 +68,19 @@ internal static class UpdateTicksValidation
         await Press(model.UpdateTickedCommand, 12);
         Check("updated only the ticked one", model.UpdateResults is [{ Id: Wanted, State: UpdateInstallState.Installed }], model.UpdateRunStatus);
         Check("keeps the other in the list, unticked", Row(Wanted) == null && Row(Unwanted) is { IsSelected: false }, "");
-        await Press(model.ScanForUpdatesCommand, 12);
-        Check("a new scan still offers the other", Row(Wanted) == null && Row(Unwanted) != null, model.UpdateRunStatus);
+        bar.Clear();
+        model.PropertyChanged += Watch;
+        await Press(model.InspectCommand, 15);
+        model.PropertyChanged -= Watch;
+        Check("inspecting the PC also finds updates", Row(Wanted) == null && Row(Unwanted) != null && model.UpdateOffers.All(row => !row.IsSelected) && model.UpdateResults.Count == 1, model.UpdateRunStatus);
+        Check("the Overview shows the count", model.UpdateSummary == UpdateOffer.Count(model.UpdateOffers.Select(row => row.Offer).ToArray(), true, true) && model.Disks.Count > 0, model.UpdateSummary);
+        Check("one bar covers the whole inspection", bar.Any(item => item.Line.Contains("Step 1 of 2")) && bar.Any(item => item.Line.Contains("Step 2 of 2")) && bar.Zip(bar.Skip(1)).All(pair => pair.First.Percent <= pair.Second.Percent),
+            $"{bar.Count} steps, up to {bar.LastOrDefault().Percent:0}%");
+        var listed = model.UpdateOffers.ToArray();
+        model.InspectCommand.Execute(null);
+        model.CancelCommand.Execute(null);
+        for (var end = DateTime.UtcNow.AddMinutes(2); model.ShowWork && DateTime.UtcNow < end;) await Task.Delay(200);
+        Check("cancelling the local checks skips the update scan", !model.ShowWork && listed.SequenceEqual(model.UpdateOffers), model.Status);
         return passed;
     }
 }

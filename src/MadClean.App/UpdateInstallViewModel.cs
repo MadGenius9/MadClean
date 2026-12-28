@@ -74,6 +74,7 @@ public sealed partial class MainViewModel
         if (!updateSkips.Readable)
         {
             UpdateRunStatus = @"Not scanned, because your skip list could not be read. Fix or delete %LocalAppData%\MadClean\update-skips.json.";
+            UpdateSummary = "Not checked. See Updates.";
             return;
         }
         UpdateRunStatus = "Scanning for app and driver updates…";
@@ -90,8 +91,13 @@ public sealed partial class MainViewModel
         var system = driverOfferSnapshot;
         foreach (var offer in UpdateOffer.List(UpdatePlan.Create(updateOfferSnapshot, system, updateSkips, DateTimeOffset.UtcNow))) UpdateOffers.Add(new(offer));
         PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers)));
+        ShowUpdateCount();
         return UpdateOffer.Summary(UpdateOffers.Select(row => row.Offer).ToArray(), Usable(updateOfferSnapshot?.State), Usable(system?.State));
     }
+
+    /// <summary>The Overview line counts what is still in the list, so it follows installs and skips.</summary>
+    private void ShowUpdateCount() =>
+        UpdateSummary = UpdateOffer.Count(UpdateOffers.Select(row => row.Offer).ToArray(), Usable(updateOfferSnapshot?.State), Usable(driverOfferSnapshot?.State));
 
     private void ClearUpdateOffers()
     {
@@ -130,6 +136,7 @@ public sealed partial class MainViewModel
             UpdateRestartNeeded |= results.Any(result => result.State == UpdateInstallState.RestartNeeded);
             // What was tried leaves the list. The rest stays, still unticked, so it can be chosen next.
             foreach (var row in UpdateOffers.Where(row => row.IsSelected).ToArray()) UpdateOffers.Remove(row);
+            ShowUpdateCount();
             PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers)));
             if (!UpdateRunStatus.StartsWith("Updating stopped", StringComparison.Ordinal))
                 UpdateRunStatus = Summarize(results) + (saved ? "" : " The record of changes could not be saved.");
@@ -200,7 +207,7 @@ public sealed partial class MainViewModel
         if (SelectedUpdateOffer is not { CanSelect: true } row) return;
         bool saved = updateSkips.Add(new(row.Offer.Kind, row.Offer.Id, row.Offer.Name));
         UpdateRunStatus = saved ? $"{row.Offer.Name} will not be offered again." : "The skip list could not be saved.";
-        if (saved) { UpdateOffers.Remove(row); PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers))); }
+        if (saved) { UpdateOffers.Remove(row); ShowUpdateCount(); PropertyChanged?.Invoke(this, new(nameof(HasUpdateOffers))); }
         RefreshUpdateSkips();
     }
     private void StopSkippingUpdate()
