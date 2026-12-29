@@ -1,10 +1,10 @@
 {
   "formatVersion": 8,
-  "sourceCommit": "74ba629a87a9b1f26ad28500ce425e3d0eda8200",
-  "runId": "51848792835",
+  "sourceCommit": "336e245a42dc6e1a64981e25b154afd5ae10d47a",
+  "runId": "52606640057",
   "runAttempt": 1,
-  "startedUtc": "2026-12-25T21:18:14.8589203+00:00",
-  "completedUtc": "2026-12-25T21:18:36.300627+00:00",
+  "startedUtc": "2026-12-29T20:31:02.1275347+00:00",
+  "completedUtc": "2026-12-29T20:31:30.4491832+00:00",
   "passed": false,
   "state": "inconclusive",
   "checks": [
@@ -131,7 +131,7 @@
     {
       "name": "ui-device-driver-inventory-interaction",
       "state": "passed",
-      "detail": "observedRows=69; actualInstalledVersionSelection=True; fieldStatesAndSourcesVerified=True; identifierStatesAndCountsVerified=True; selectionClearVerified=True; originalRowsRetained=True; noExtraQueryActivity=True; separateWuaOffersUnchanged=True; querySettled=True. One explicit actual production button invocation supplied real SetupAPI metadata. No device names, values, identities, timestamps, raw errors or loaded-data screenshots exported; no update, install, elevation or restart occurred. Cancellation/hot-plug and physical keyboard behavior remain unverified."
+      "detail": "observedRows=61; actualInstalledVersionSelection=True; fieldStatesAndSourcesVerified=True; identifierStatesAndCountsVerified=True; selectionClearVerified=True; originalRowsRetained=True; noExtraQueryActivity=True; separateWuaOffersUnchanged=True; querySettled=True. One explicit actual production button invocation supplied real SetupAPI metadata. No device names, values, identities, timestamps, raw errors or loaded-data screenshots exported; no update, install, elevation or restart occurred. Cancellation/hot-plug and physical keyboard behavior remain unverified."
     },
     {
       "name": "ui-sfc-preview-interaction",
@@ -226,7 +226,7 @@
     {
       "name": "diagnostics-metadata-contract",
       "state": "passed",
-      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=18; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
+      "detail": "A real local metadata query returned state Available, 8 grouped observation(s) and 4 coverage note(s). recurrenceSummaryVerified=true; observedRecordCount=17; repeatedGroupCount=5. No raw event messages/payloads, providers or record references are stored here; records are not unique crashes and zero observations is not a healthy verdict."
     },
     {
       "name": "storage-inspection-evidence-contract",
@@ -326,7 +326,7 @@
     {
       "name": "device-driver-properties-contract",
       "state": "passed",
-      "detail": "SourceState=Partial; observedRows=69; nameAvailable=18; descriptionAvailable=66; providerAvailable=66; installedVersionAvailable=66; driverDateAvailable=66; hardwareIdListAvailable=65; compatibleIdListAvailable=42; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
+      "detail": "SourceState=Partial; observedRows=61; nameAvailable=17; descriptionAvailable=58; providerAvailable=58; installedVersionAvailable=58; driverDateAvailable=58; hardwareIdListAvailable=58; compatibleIdListAvailable=35; schemaQualified=True; cleanupConfirmed=True. ActualMetadataVerified=True. Real local present-device SetupAPI property projection returned at least one installed INF version; native ownership settled. Available ID-list counts describe accepted field projection only, including valid empty lists; they do not qualify offer correspondence. INF metadata is not a loaded-binary version, signature/trust, device health, install time or compatibility. No provider values, identities or timestamps exported; no installation or device change performed."
     },
     {
       "name": "startup-fixture-inventory",
@@ -559,13 +559,13 @@
       "file": "overview-wide.png",
       "width": 1404,
       "height": 961,
-      "sha256": "08d8c83c9e29e0bf9d5f5a988e15854ab57043ed1d26b65e7522e64bcb14e577"
+      "sha256": "83ab00e32d510b42064a526d8dd16dfbadd43e39704d09fc06ab3777597a84dc"
     },
     {
       "file": "overview-compact.png",
       "width": 964,
       "height": 611,
-      "sha256": "18eef869fab2b91990e67278d28dca8c323f9e239ec2715ab0b4bc47825bfc15"
+      "sha256": "bf2938ceeb1ce73c4ead5ef4d4202ffb7275548c57fc7c55d3b1b97f13ee72f8"
     },
     {
       "file": "tool-28.png",
