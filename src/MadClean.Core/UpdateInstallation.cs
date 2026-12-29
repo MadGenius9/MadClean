@@ -109,6 +109,19 @@ public sealed record UpdateOffer(UpdateKind Kind, string Id, string Name, string
         if (!driversChecked) parts.Add("Drivers were not checked, because Windows Update did not answer.");
         return string.Join(' ', parts);
     }
+
+    /// <summary>The same result in a few words, for the Overview page.</summary>
+    public static string Count(IReadOnlyList<UpdateOffer> offers, bool appsChecked, bool driversChecked)
+    {
+        if (!appsChecked && !driversChecked) return "Could not check";
+        string Part(UpdateKind kind, bool read, string one, string many)
+        {
+            int count = offers.Count(offer => offer.CanInstall && offer.Kind == kind);
+            return read ? $"{count} {(count == 1 ? one : many)}" : $"{many} not checked";
+        }
+        return $"{Part(UpdateKind.App, appsChecked, "app", "apps")}, {Part(UpdateKind.Driver, driversChecked, "driver", "drivers")}" +
+            (offers.Any(offer => offer.Kind == UpdateKind.Firmware) ? ", BIOS or firmware" : "");
+    }
 }
 
 /// <summary>Result sent back by the one-time administrator process.</summary>

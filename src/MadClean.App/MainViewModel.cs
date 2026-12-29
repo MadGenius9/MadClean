@@ -30,8 +30,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     }
     public MainViewModel()
     {
+        // The buttons use InspectCommand. This is its local half, which the Windows validations also run on its own.
         ScanCommand = new AsyncCommand(() => RunAsync(false), () => !IsBusy);
-        UpdatesCommand = new AsyncCommand(() => RunAsync(true), () => !IsBusy && !HasPendingAppUpdateDiscovery);
+        UpdatesCommand = new AsyncCommand(ScanForUpdatesAsync, () => !IsBusy && !HasPendingAppUpdateDiscovery);
         CancelCommand = new ActionCommand(Cancel, () => IsBusy && !MsiUninstallDispatchReserved);
         InitializeWorkProgress();
         InitializeMadCleanUpdates();
@@ -39,6 +40,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         InitializeJunkCleaning();
         InitializeCleanSchedule();
         InitializeHealthCheck();
+        InitializePcInspection();
         InitializeAppSleep();
         InitializeCloudCleaning();
         InitializeStartupSwitches();
@@ -94,7 +96,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         if (TryRequestSfcObservationStopFromUi()) return;
         if (TryRequestComponentStoreStopFromUi()) return;
         if (ExplainCommittedMsiUninstallCancel()) return;
-        healthStopped = healthActive;
+        healthStopped = healthActive; inspectionStopped = inspectionActive;
         cancellation?.Cancel();
     }
     public void Shutdown()

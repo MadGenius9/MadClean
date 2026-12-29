@@ -44,6 +44,9 @@ public sealed class UpdateInstallationTests : IDisposable
         Assert.StartsWith("2 updates found.", summary, StringComparison.Ordinal);
         Assert.Contains("BIOS", summary, StringComparison.Ordinal); Assert.Contains("Drivers were not checked", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("No updates", UpdateOffer.Summary([], false, false), StringComparison.Ordinal);
+        Assert.Equal("1 app, 1 driver, BIOS or firmware", UpdateOffer.Count(offers, true, true));
+        Assert.Equal("0 apps, drivers not checked", UpdateOffer.Count([], true, false));
+        Assert.Equal("Could not check", UpdateOffer.Count([], false, false));
     }
 
     [Fact]
