@@ -106,7 +106,7 @@ public sealed partial class StructuredWingetInventory
             bool removable = !exe || Has(PackageVersionMetadataField.SilentUninstallCommand) || Has(PackageVersionMetadataField.StandardUninstallCommand);
             bool Has(PackageVersionMetadataField field) { try { return !string.IsNullOrWhiteSpace(version.GetMetadata(field)); } catch (Exception) { return false; } }
             return new(id, name, Text(() => version.Version) ?? "", Field(PackageVersionMetadataField.PublisherDisplayName),
-                Field(PackageVersionMetadataField.InstalledScope).Equals("Machine", StringComparison.OrdinalIgnoreCase), removable, helpers.Contains(id));
+                IsMachineWide(version), removable, helpers.Contains(id));
         }
 
         internal AppRemovalOutcome Uninstall(InstalledProgram program)

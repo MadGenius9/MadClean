@@ -66,6 +66,7 @@ internal static class UpdateTicksValidation
         if (Row(Wanted) is not { } wanted) return false;
         wanted.IsSelected = true;
         if (Row(ForEveryone) is { } everyone) everyone.IsSelected = true;
+        foreach (string id in new[] { Wanted, Unwanted, ForEveryone }) Console.WriteLine($"  {id}: everyone {Row(id)?.Offer.App?.MachineWide}; {await MadClean.Windows.WinGet.StructuredWingetInventory.DescribeInstalledAsync(id)}");
         Check("knows the other needs permission", Row(ForEveryone)?.Offer.App?.MachineWide == true && wanted.Offer.App?.MachineWide == false, "");
         int asked = 0;
         void Count(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
