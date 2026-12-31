@@ -46,11 +46,23 @@ internal static class UpdateInstallValidation
         var scan = (await inventory.ReadObservedAsync(CancellationToken.None)).Result;
         var plan = UpdatePlan.Create(scan, null, new UpdateSkipList(Path.Combine(Path.GetTempPath(), "madclean-no-skips.json")), DateTimeOffset.UtcNow);
         var outcomes = new List<(AppUpdate App, AppUpgradeOutcome Outcome)>();
+        Console.WriteLine("  WinGet program: " + (WingetProgram.Find() ?? "not found"));
+        var (administrator, _, startProblem) = await AdministratorUpdater.StartAsync(Environment.ProcessPath!);
+        Check("one administrator copy starts", administrator != null, startProblem);
+        if (administrator == null) return 1;
         foreach (string id in OldApps)
         {
             var app = plan.Apps.SingleOrDefault(app => app.Id == id);
             Check($"scan offers {id}", app != null, app == null ? $"not offered; scan {scan.State}" : $"{app.InstalledVersion} to {app.AvailableVersion}");
             if (app == null) continue;
+            Check($"knows who {id} is installed for", app.MachineWide == (id == OldApps[1]), app.MachineWide ? "everyone" : "this account");
+            if (app.MachineWide)
+            {
+                var result = await administrator.UpdateAppAsync(app.Id, app.AvailableVersion);
+                Check($"administrator copy updates {id}", result is { Succeeded: true }, result == null ? "left for the ordinary way" : result.Detail);
+                outcomes.Add((app, result ?? new(false, false, "not run")));
+                continue;
+            }
             var request = AppPackageMetadataPolicy.Prepare(scan, app, DateTimeOffset.UtcNow).Items.SingleOrDefault();
             if (request == null) { Check($"prepare {id}", false, "no request"); continue; }
             outcomes.Add((app, await inventory.UpgradeAsync(request, null)));
@@ -63,7 +75,9 @@ internal static class UpdateInstallValidation
         }
 
         string unoffered = Guid.NewGuid().ToString("D");
-        var (report, problem) = await DriverUpdateInstaller.InstallAsync(Environment.ProcessPath!, [unoffered]);
+        var (report, problem) = await administrator.InstallDriversAsync([unoffered]);
+        Check("an app that is not there is left alone", await administrator.UpdateAppAsync("MadClean.NoSuchApp", "1.0") == null, "");
+        administrator.Dispose();
         // Windows Server has no System Restore, so stopping at the restore point is the expected result here.
         Check("driver route", report is { Stage: "NoRestorePoint" } or { Stage: "Finished", Items: [{ Outcome: "NotOffered" }] },
             report == null ? problem : $"{report.Stage}, {report.Items.Count} results");

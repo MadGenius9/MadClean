@@ -97,6 +97,49 @@ public sealed class UpdateInstallationTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0u, true, false)]
+    [InlineData(0x8A150109u, true, true)]
+    [InlineData(0x8A150101u, false, false)]
+    [InlineData(0x8A150006u, false, false)]
+    [InlineData(1u, false, false)]
+    public void WingetExitCodesAreReadHonestly(uint code, bool succeeded, bool restart)
+    {
+        var outcome = WingetExitPolicy.Read(unchecked((int)code))!;
+        Assert.Equal((succeeded, restart), (outcome.Succeeded, outcome.RestartNeeded));
+        Assert.Equal(succeeded, outcome.Detail.Length == 0);
+    }
+
+    [Fact]
+    public void OnlyWhenNoInstallerRanMayAnotherWayBeTried()
+    {
+        Assert.Null(WingetExitPolicy.Read(null));
+        Assert.Null(WingetExitPolicy.Read(unchecked((int)0x8A150056)));
+        Assert.Null(WingetExitPolicy.Read(unchecked((int)0x8A150014)));
+        Assert.NotNull(WingetExitPolicy.Read(unchecked((int)0x8A150049)));
+    }
+
+    [Theory]
+    [InlineData("Notepad++.Notepad++", "8.9.9.1", true)]
+    [InlineData("--all", "1.0", false)]
+    [InlineData("a b", "1.0", false)]
+    [InlineData("a\n", "1.0", false)]
+    [InlineData("App", "--force", false)]
+    [InlineData("App", "", false)]
+    [InlineData("App", "1\"0", false)]
+    public void TheAdministratorCopyTakesOnlyPlainAppsAndVersions(string id, string version, bool accepted) =>
+        Assert.Equal(accepted, AdministratorUpdateRequest.Parse(new AdministratorUpdateRequest(id, version, null).ToLine()) != null);
+
+    [Fact]
+    public void TheAdministratorCopyTakesOnlyDriverIds()
+    {
+        Assert.Equal([DriverId], AdministratorUpdateRequest.Parse(new AdministratorUpdateRequest(null, null, [DriverId.ToUpperInvariant()]).ToLine())!.Drivers);
+        Assert.Null(AdministratorUpdateRequest.Parse(new AdministratorUpdateRequest(null, null, ["calc.exe"]).ToLine()));
+        Assert.Null(AdministratorUpdateRequest.Parse(new AdministratorUpdateRequest(null, null, []).ToLine()));
+        Assert.Null(AdministratorUpdateRequest.Parse(new AdministratorUpdateRequest("App", "1.0", [DriverId]).ToLine()));
+        Assert.Null(AdministratorUpdateRequest.Parse("nonsense")); Assert.Null(AdministratorUpdateRequest.Parse("null"));
+    }
+
+    [Theory]
     [InlineData("Installed", false, UpdateInstallState.Installed)]
     [InlineData("Installed", true, UpdateInstallState.RestartNeeded)]
     [InlineData("InstallFailed", false, UpdateInstallState.Failed)]

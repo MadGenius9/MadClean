@@ -13,8 +13,9 @@ MadClean is for the owner's own PC, to replace the paid version of CCleaner. It 
 Where an older rule below forbids one of these actions outright, or requires a preview and confirmation for each item, this decision wins for that action. Everything else below still applies, including honest Unknown states and never reporting a failed or unfinished action as done. A gate opens only in the change that implements and tests its action.
 
 Implemented so far: item 1. **Update ticked** (`UpdateInstallViewModel`) is the only path that installs updates, and only ticked ones. Scanning, **Check updates** and every review screen stay read-only.
-- Apps go through `StructuredWingetInventory.UpgradeAsync` (WinGet COM, silent, hash mismatch refused). An app is "Updated" only when a second scan shows a new version.
-- Drivers go through `DriverUpdateInstaller`: one administrator copy of MadClean per run, accepting only Windows Update IDs. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
+- Apps go through `StructuredWingetInventory.UpgradeAsync` (WinGet COM, silent, licence terms accepted, hash mismatch refused). Apps installed for everyone go through the administrator copy instead, which runs `winget.exe upgrade` from the protected package folder for the exact offered version. An app is "Updated" only when a second scan shows a new version.
+- Ticking and **Update ticked** is the owner's yes to everything after it (owner request, 2026-12-31). `AdministratorUpdater` starts one administrator copy per run, so Windows asks once at the start. A no leaves those updates undone and never leads to more prompts.
+- Drivers go through `DriverUpdateInstaller` inside that copy, accepting only Windows Update IDs. It installs quietly, so a driver that insists on questions fails. It installs nothing without a restore point from the last 24 hours, and refuses firmware and drivers Windows does not classify.
 - `--update-install-validation` proves this on a disposable GitHub runner. It cannot prove a real driver install or restore point there; only the owner's PC can.
 
 Item 2, cleaning part: `JunkCleaner` is the only code that removes files, after a preview and a Yes on the Cleanup page, or on the schedule the owner saved there.

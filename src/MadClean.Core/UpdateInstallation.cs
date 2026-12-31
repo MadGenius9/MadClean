@@ -163,7 +163,7 @@ public sealed record DriverInstallReport(string Stage, bool RestartNeeded, IRead
                 "Installed" => item.RestartNeeded ? Result(UpdateInstallState.RestartNeeded, "Installed. Restart Windows to finish.") : Result(UpdateInstallState.Installed, ""),
                 "NotOffered" => Result(UpdateInstallState.NotRun, "Windows Update no longer offers this driver."),
                 "Firmware" => Result(UpdateInstallState.NeedsYou, "This turned out to be firmware, so MadClean left it alone."),
-                "NeedsInput" => Result(UpdateInstallState.NeedsYou, "This driver asks questions while installing. Install it from Windows Update."),
+                "NeedsInput" => Result(UpdateInstallState.NeedsYou, "This driver would not install without asking questions. Install it from Windows Update."),
                 "DownloadFailed" => Result(UpdateInstallState.Failed, $"The download failed (code 0x{unchecked((uint)item.Code):X8})."),
                 "InstallFailed" => Result(UpdateInstallState.Failed, $"Windows could not install it (code 0x{unchecked((uint)item.Code):X8})."),
                 "Busy" => Result(UpdateInstallState.NotRun, "Windows is already installing something. Try again when it is done."),

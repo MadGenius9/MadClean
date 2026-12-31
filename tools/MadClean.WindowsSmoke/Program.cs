@@ -17,7 +17,7 @@ internal static class Program
             return 2;
         }
         // The administrator copies and the scheduled cleaning, exactly as MadClean.exe hosts them.
-        if ((MadClean.Windows.DriverUpdateInstaller.TryRunChild(args) ?? MadClean.Windows.StartupSwitches.TryRunChild(args) ?? MadClean.Windows.ScheduledCleaning.TryRunChild(args) ?? MadClean.Windows.AppSleeper.TryRunChild(args)) is { } childResult) return childResult;
+        if ((MadClean.Windows.AdministratorUpdater.TryRunChild(args, MadClean.Windows.WinGet.WingetProgram.Find) ?? MadClean.Windows.StartupSwitches.TryRunChild(args) ?? MadClean.Windows.ScheduledCleaning.TryRunChild(args) ?? MadClean.Windows.AppSleeper.TryRunChild(args)) is { } childResult) return childResult;
         // Real installs on a disposable runner only; it checks for that itself.
         if (args.Length == 1 && args[0] == "--update-install-validation")
             return UpdateInstallValidation.RunAsync().GetAwaiter().GetResult();

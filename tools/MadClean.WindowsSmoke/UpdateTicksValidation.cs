@@ -7,12 +7,12 @@ using MadClean.Core;
 namespace MadClean.WindowsSmoke;
 
 /// <summary>
-/// Installs old versions of two small apps on a GitHub-hosted runner, scans through the real window's commands, ticks one
-/// of them, and checks that only that one was updated.
+/// Installs old versions of three small apps on a GitHub-hosted runner, scans through the real window's commands, ticks two
+/// of them, and checks that only those were updated, with one permission prompt for the run.
 /// </summary>
 internal static class UpdateTicksValidation
 {
-    private const string Wanted = "junegunn.fzf", Unwanted = "BurntSushi.ripgrep.MSVC";
+    private const string Wanted = "junegunn.fzf", Unwanted = "BurntSushi.ripgrep.MSVC", ForEveryone = "PuTTY.PuTTY";
 
     internal static int Run()
     {
@@ -39,7 +39,7 @@ internal static class UpdateTicksValidation
         UpdateRow? Row(string id) => model.UpdateOffers.SingleOrDefault(row => row.Offer.Id == id);
 
         string winget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "winget.exe");
-        foreach (string id in new[] { Wanted, Unwanted })
+        foreach (string id in new[] { Wanted, Unwanted, ForEveryone })
         {
             string? version = await UpdateInstallValidation.PreviousVersionAsync(winget, id);
             if (version == null) { Check($"setup {id}", false, "no earlier version is published"); return false; }
@@ -65,14 +65,26 @@ internal static class UpdateTicksValidation
         Check("installs nothing by itself", model.UpdateResults.Count == 0 && !model.UpdateTickedCommand.CanExecute(null), "");
         if (Row(Wanted) is not { } wanted) return false;
         wanted.IsSelected = true;
+        if (Row(ForEveryone) is { } everyone) everyone.IsSelected = true;
+        Check("knows the other needs permission", Row(ForEveryone)?.Offer.App?.MachineWide == true && wanted.Offer.App?.MachineWide == false, "");
+        int asked = 0;
+        void Count(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
+        {
+            if (change.PropertyName != nameof(model.UpdateRunStatus)) return;
+            Console.WriteLine("  " + model.UpdateRunStatus);
+            if (model.UpdateRunStatus.StartsWith("Windows asks for permission", StringComparison.Ordinal)) asked++;
+        }
+        model.PropertyChanged += Count;
         await Press(model.UpdateTickedCommand, 12);
-        Check("updated only the ticked one", model.UpdateResults is [{ Id: Wanted, State: UpdateInstallState.Installed }], model.UpdateRunStatus);
+        model.PropertyChanged -= Count;
+        Check("asks for permission once", asked == 1, $"{asked}");
+        Check("updated only the ticked ones", model.UpdateResults.Count == 2 && model.UpdateResults.All(result => result.Id is Wanted or ForEveryone && result.State == UpdateInstallState.Installed), model.UpdateRunStatus);
         Check("keeps the other in the list, unticked", Row(Wanted) == null && Row(Unwanted) is { IsSelected: false }, "");
         bar.Clear();
         model.PropertyChanged += Watch;
         await Press(model.InspectCommand, 15);
         model.PropertyChanged -= Watch;
-        Check("inspecting the PC also finds updates", Row(Wanted) == null && Row(Unwanted) != null && model.UpdateOffers.All(row => !row.IsSelected) && model.UpdateResults.Count == 1, model.UpdateRunStatus);
+        Check("inspecting the PC also finds updates", Row(Wanted) == null && Row(Unwanted) != null && model.UpdateOffers.All(row => !row.IsSelected) && model.UpdateResults.Count == 2, model.UpdateRunStatus);
         Check("the Overview shows the count", model.UpdateSummary == UpdateOffer.Count(model.UpdateOffers.Select(row => row.Offer).ToArray(), true, true) && model.Disks.Count > 0, model.UpdateSummary);
         Check("one bar covers the whole inspection", bar.Any(item => item.Line.Contains("Step 1 of 2")) && bar.Any(item => item.Line.Contains("Step 2 of 2")) && bar.Zip(bar.Skip(1)).All(pair => pair.First.Percent <= pair.Second.Percent),
             $"{bar.Count} steps, up to {bar.LastOrDefault().Percent:0}%");
