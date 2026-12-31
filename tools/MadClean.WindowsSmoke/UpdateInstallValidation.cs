@@ -55,6 +55,7 @@ internal static class UpdateInstallValidation
             var app = plan.Apps.SingleOrDefault(app => app.Id == id);
             Check($"scan offers {id}", app != null, app == null ? $"not offered; scan {scan.State}" : $"{app.InstalledVersion} to {app.AvailableVersion}");
             if (app == null) continue;
+            Console.WriteLine("  " + await StructuredWingetInventory.DescribeInstalledAsync(id));
             Check($"knows who {id} is installed for", app.MachineWide == (id == OldApps[1]), app.MachineWide ? "everyone" : "this account");
             if (app.MachineWide)
             {
