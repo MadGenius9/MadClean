@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "sourceRef": "refs/heads/feat/phase-one-foundation",
-  "sourceCommit": "57088d6f9e8a4d76c55a3e6d1c514648ec9c40b8",
-  "runId": "52975918106",
+  "sourceCommit": "4af77021e2d10898aaba2c5dc9f3eb52ae8b88b8",
+  "runId": "52978559877",
   "runAttempt": 1,
   "buildResult": "success",
   "verificationResult": "success",
@@ -11,24 +11,24 @@
     "localRepairReview": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "64057da10116e8c736b74e1b4756a7505997ff9929079019c308f33d2832f521",
+      "originalReportSha256": "93da6877ac3378d131929195774338b8aed32c3e9c6dfe56edd0c5c18f96ecd2",
       "error": null
     },
     "localUpdateHistory": {
       "present": true,
       "reportedState": "passed",
-      "originalReportSha256": "0e8349f5a39cff0c1cf8c2bd0f5ca00218d772de9f9982d4de47fa42524bbcef",
+      "originalReportSha256": "e408ee9cd54ee0182cb69614724c71738b5ff77eaeca0ba21bd56b3225f5de2c",
       "error": null
     },
     "sdkJournalReference": {
       "present": true,
       "reportedState": "reference-only",
-      "originalReportSha256": "2f3641f3a6c5262fbb1c407ce5e980b93e35991646c4816dd93c5209c4926b25",
+      "originalReportSha256": "95dac1da679d5ca89d47fd57a91bff4a6f8c2a99a2cbdd883d962d728423740f",
       "error": null
     }
   },
   "passed": false,
-  "updatedUtc": "2026-12-31T14:02:36.319115+00:00",
+  "updatedUtc": "2026-12-31T14:20:02.584095+00:00",
   "scope": "Passive WPF/native report scope only: no servicing, installation, real startup changes or personal-PC actions. Separate optional inert MSI qualification is reported independently.",
   "reportPresent": true,
   "coreTestsPresent": true,
