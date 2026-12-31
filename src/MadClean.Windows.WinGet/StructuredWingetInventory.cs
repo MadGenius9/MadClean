@@ -216,7 +216,7 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
                         var offeredInfo = offeredCatalog is null ? null : ReadObject(() => offeredCatalog.Info);
                         if (offeredInfo is not null) offeredSource = StructuredWingetPolicy.MatchesSource(Facts(offeredInfo, null, null, null));
                     }
-                    packages.Add(new(name, id, installedVersion, offeredVersion, Read(() => package.IsUpdateAvailable), offeredSource));
+                    packages.Add(new(name, id, installedVersion, offeredVersion, Read(() => package.IsUpdateAvailable), offeredSource, installed is not null && IsMachineWide(installed)));
                 }
                 catch (Exception) { PropertyFailure(); }
             }
@@ -226,6 +226,13 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
             var outcome = projected.State == CheckState.Partial ? StructuredWingetOutcome.Partial : StructuredWingetOutcome.Completed;
             Update(d => d with { Stage = StructuredWingetStage.Completed, Outcome = outcome });
             return new(projected, Snapshot());
+        }
+
+        // Only decides whether the administrator prompt comes once up front, so not knowing is no failure of the scan.
+        private static bool IsMachineWide(PackageVersionInfo installed)
+        {
+            try { return "Machine".Equals(installed.GetMetadata(PackageVersionMetadataField.InstalledScope), StringComparison.OrdinalIgnoreCase); }
+            catch (Exception) { return false; }
         }
 
         private StructuredWingetObservation Unsuccessful(string message) => new(CheckResult<AppUpdate>.Empty(CheckState.Failed,

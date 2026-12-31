@@ -22,7 +22,7 @@ Hardware planning can also [attach the existing detected inventory](docs/HARDWAR
 
 **Uninstall an app** on the Installed apps page lists what is installed and runs the app's own uninstaller after you confirm. It then checks that Windows no longer lists the app, and keeps a record in `%LocalAppData%\MadClean\uninstall-history.jsonl`.
 
-**Scan for updates** on the Updates page lists app updates (WinGet) and driver updates (Windows Update), each with a checkbox. **Update ticked** installs only the ones you tick. It makes a restore point before drivers, checks app updates with a second scan, and keeps a record in `%LocalAppData%\MadClean\update-history.jsonl`. It never installs BIOS or firmware and never restarts Windows. **Check updates** only looks.
+**Scan for updates** on the Updates page lists app updates (WinGet) and driver updates (Windows Update), each with a checkbox. **Update ticked** installs only the ones you tick. Windows asks for permission once at the start, and MadClean accepts the licence terms and installs quietly. It makes a restore point before drivers, checks app updates with a second scan, and keeps a record in `%LocalAppData%\MadClean\update-history.jsonl`. It never installs BIOS or firmware and never restarts Windows. **Check updates** only looks.
 
 Update Center also includes an explicit [local Windows Update history read](docs/WINDOWS-UPDATE-HISTORY-RESEARCH.md). It shows at most 128 recorded events with per-field uncertainty; history does not establish current installation, available updates or MadClean ownership. Current-source Windows runtime validation is still required.
 

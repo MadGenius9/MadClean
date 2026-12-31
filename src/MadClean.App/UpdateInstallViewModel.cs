@@ -120,8 +120,20 @@ public sealed partial class MainViewModel
         try
         {
             Event(ActivityArea.UpdateInstall, ActivityOutcome.Started);
-            results.AddRange(await UpdateAppsAsync(apps, updateOfferSnapshot, drivers.Length, source.Token));
-            results.AddRange(await UpdateDriversAsync(drivers, source.Token));
+            // Asked once, at the start, so the owner can walk away after saying yes.
+            AdministratorUpdater? administrator = null;
+            bool declined = false; string problem = "";
+            if (drivers.Length > 0 || apps.Any(app => app.MachineWide))
+            {
+                UpdateRunStatus = "Windows asks for permission once. Say yes, and MadClean does the rest.";
+                ReportWork(new(null, "Waiting for your yes to the Windows permission prompt."));
+                (administrator, declined, problem) = await AdministratorUpdater.StartAsync(Environment.ProcessPath!);
+            }
+            using (administrator)
+            {
+                results.AddRange(await UpdateAppsAsync(apps, updateOfferSnapshot, drivers.Length, administrator, declined ? problem : null, source.Token));
+                results.AddRange(await UpdateDriversAsync(drivers, administrator, problem, source.Token));
+            }
             Event(ActivityArea.UpdateInstall, results.Any(result => result.State == UpdateInstallState.Failed) ? ActivityOutcome.Partial : ActivityOutcome.Completed);
         }
         catch (Exception)
@@ -146,7 +158,8 @@ public sealed partial class MainViewModel
         }
     }
 
-    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateAppsAsync(IReadOnlyList<AppUpdate> apps, CheckResult<AppUpdate>? snapshot, int laterDrivers, CancellationToken token)
+    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateAppsAsync(IReadOnlyList<AppUpdate> apps, CheckResult<AppUpdate>? snapshot, int laterDrivers,
+        AdministratorUpdater? administrator, string? declined, CancellationToken token)
     {
         if (apps.Count == 0) return [];
         var installer = (StructuredWingetInventory)appUpdateDiscovery;
@@ -159,10 +172,21 @@ public sealed partial class MainViewModel
                 results.Add(new(DateTimeOffset.UtcNow, UpdateKind.App, app.Name, app.Id, app.InstalledVersion, app.AvailableVersion, UpdateInstallState.NotRun, "You cancelled first."));
                 continue;
             }
-            string heading = $"App {outcomes.Count + 1} of {apps.Count}: {app.Name}";
+            if (app.MachineWide && declined != null)
+            {
+                results.Add(new(DateTimeOffset.UtcNow, UpdateKind.App, app.Name, app.Id, app.InstalledVersion, app.AvailableVersion, UpdateInstallState.NotRun, declined));
+                continue;
+            }
+            int done = outcomes.Count + results.Count;
+            string heading = $"App {done + 1} of {apps.Count}: {app.Name}";
             UpdateRunStatus = heading;
-            double share = (double)outcomes.Count / (apps.Count + laterDrivers);
+            double share = (double)done / (apps.Count + laterDrivers);
             ReportWork(new(share, heading + "."));
+            if (app.MachineWide && administrator != null && await administrator.UpdateAppAsync(app.Id, app.AvailableVersion) is { } finished)
+            {
+                outcomes.Add((app, finished));
+                continue;
+            }
             var request = AppPackageMetadataPolicy.Prepare(snapshot, app, DateTimeOffset.UtcNow);
             outcomes.Add((app, request.Items is [var selected]
                 ? await installer.UpgradeAsync(selected, new Progress<string>(step => { if (updateRunActive) { UpdateRunStatus = $"{heading}, {step}"; ReportWork(new(share, $"{heading}, {step}.")); } }))
@@ -179,13 +203,14 @@ public sealed partial class MainViewModel
         return results;
     }
 
-    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateDriversAsync(IReadOnlyList<SystemUpdate> drivers, CancellationToken token)
+    private async Task<IReadOnlyList<UpdateInstallResult>> UpdateDriversAsync(IReadOnlyList<SystemUpdate> drivers, AdministratorUpdater? administrator, string noAdministrator, CancellationToken token)
     {
         if (drivers.Count == 0) return [];
         if (token.IsCancellationRequested) return DriverInstallReport.Describe(drivers, null, "You cancelled first.", DateTimeOffset.UtcNow);
+        if (administrator == null) return DriverInstallReport.Describe(drivers, null, noAdministrator, DateTimeOffset.UtcNow);
         UpdateRunStatus = $"Installing {drivers.Count} driver {(drivers.Count == 1 ? "update" : "updates")}. Windows makes a restore point first. The screen may flicker, and this cannot be stopped halfway.";
         ReportWork(new(null, $"Installing {drivers.Count} driver {(drivers.Count == 1 ? "update" : "updates")}."));
-        var (report, problem) = await DriverUpdateInstaller.InstallAsync(Environment.ProcessPath!, drivers.Select(driver => driver.Identity).ToArray());
+        var (report, problem) = await administrator.InstallDriversAsync(drivers.Select(driver => driver.Identity).ToArray());
         return DriverInstallReport.Describe(drivers, report, problem, DateTimeOffset.UtcNow);
     }
 

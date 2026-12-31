@@ -21,7 +21,11 @@ public sealed record DefenderInfo(bool? AntivirusEnabled, bool? RealTimeEnabled,
     public DefenderScanHistory? ScanHistory { get; init; }
 }
 public sealed record DefenderFinding(string ThreatId, string ActionSuccess, string LastStatusChange);
-public sealed record AppUpdate(string Name, string Id, string InstalledVersion, string AvailableVersion, string Source, CheckState Status);
+public sealed record AppUpdate(string Name, string Id, string InstalledVersion, string AvailableVersion, string Source, CheckState Status)
+{
+    /// <summary>Installed for everyone on this PC, so updating it needs administrator permission.</summary>
+    public bool MachineWide { get; init; }
+}
 public sealed record SystemUpdate(string Title, string Kind, string Identity, bool RebootRequired,
     string DriverClass = "Unknown", string PackageDate = "Unknown", string Description = "Unknown")
 {

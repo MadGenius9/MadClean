@@ -20,7 +20,7 @@ public interface IStructuredWingetInventory
 public sealed record StructuredWingetCatalogFacts(string? Name, string? Type, string? Argument,
     string? Identifier, bool? IsComposite, bool? AgreementsDisabled, bool? AuthenticationNone);
 public sealed record StructuredWingetPackageFacts(string? Name, string? Id, string? InstalledVersion,
-    string? OfferedVersion, bool? ReportsNewerVersion, bool? OfferedSourceMatched);
+    string? OfferedVersion, bool? ReportsNewerVersion, bool? OfferedSourceMatched, bool MachineWide = false);
 
 public static class StructuredWingetPolicy
 {
@@ -62,7 +62,7 @@ public static class StructuredWingetPolicy
             bool newer = identityKnown && versionsKnown && !ambiguous && package.ReportsNewerVersion == true && package.OfferedSourceMatched == true;
             rows.Add(new AppUpdate(KnownOrUnknown(package.Name), KnownOrUnknown(package.Id),
                 KnownOrUnknown(package.InstalledVersion), KnownOrUnknown(package.OfferedVersion), SourceName,
-                newer ? CheckState.Available : CheckState.Unknown));
+                newer ? CheckState.Available : CheckState.Unknown) { MachineWide = package.MachineWide });
         }
         return new(partial ? CheckState.Partial : CheckState.Available,
             "WinGet catalog observations; Available means WinGet reports a newer version, not verified compatibility or installation permission. Other rows remain Unknown. Empty results do not establish all software is up to date. Catalog data age is unknown.",
