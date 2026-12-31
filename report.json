@@ -1,10 +1,10 @@
 {
   "formatVersion": 8,
-  "sourceCommit": "336e245a42dc6e1a64981e25b154afd5ae10d47a",
-  "runId": "52606640057",
+  "sourceCommit": "57088d6f9e8a4d76c55a3e6d1c514648ec9c40b8",
+  "runId": "52975918106",
   "runAttempt": 1,
-  "startedUtc": "2026-12-29T20:31:02.1275347+00:00",
-  "completedUtc": "2026-12-29T20:31:30.4491832+00:00",
+  "startedUtc": "2026-12-31T13:53:54.8036012+00:00",
+  "completedUtc": "2026-12-31T13:54:23.7550661+00:00",
   "passed": false,
   "state": "inconclusive",
   "checks": [
@@ -516,7 +516,7 @@
     {
       "name": "published-executable-startup",
       "state": "passed",
-      "detail": "state=Observed; descriptor=True; lease=True; started=True; ownWindow=True; runtime=True/StaticSingleFileHost/observed; runtimeError=?; modules=57/yes/yes; fxr=no; policy=no; clr=no; jit=no; wpf=yes; apphost=yes; staticProfile=yes/Observed-Observed; overview=True/True/observed; overviewError=?; close=True; exited=yes; exit=0; cleanup=True; stage=published-neutral-startup-observed; nativeError=?. Own process only; no inventory actions, captures or distribution upload."
+      "detail": "state=Observed; descriptor=True; lease=True; started=True; ownWindow=True; runtime=True/StaticSingleFileHost/observed; runtimeError=?; modules=52/yes/yes; fxr=no; policy=no; clr=no; jit=no; wpf=yes; apphost=yes; staticProfile=yes/Observed-Observed; overview=True/True/observed; overviewError=?; close=True; exited=yes; exit=0; cleanup=True; stage=published-neutral-startup-observed; nativeError=?. Own process only; no inventory actions, captures or distribution upload."
     },
     {
       "name": "update-discovery-provider-contract",
@@ -531,7 +531,7 @@
     {
       "name": "structured-winget-discovery-contract",
       "state": "passed",
-      "detail": "task=Returned; preCancellationVerified=True; schema=True; result=Partial; rows=67; availableRows=20; unknownRows=47; pendingNativeRead=False; stage=Completed; outcome=Partial; exceptionHResult=unobserved; sourceMatched=True; agreementsDisabled=True; authNone=True; connect=True; find=True; propertyFailures=0. Query completion does not prove data freshness or all software up to date."
+      "detail": "task=Returned; preCancellationVerified=True; schema=True; result=Partial; rows=67; availableRows=21; unknownRows=46; pendingNativeRead=False; stage=Completed; outcome=Partial; exceptionHResult=unobserved; sourceMatched=True; agreementsDisabled=True; authNone=True; connect=True; find=True; propertyFailures=0. Query completion does not prove data freshness or all software up to date."
     },
     {
       "name": "wua-offer-metadata-contract",
@@ -541,7 +541,7 @@
     {
       "name": "app-update-public-ui-contract",
       "state": "passed",
-      "detail": "control=True; invoked=True; result=True/Partial; fresh=True; renderedCounts=True; settled=True; windowClosed=True; schema=True; rows=67/available=20/unknown=47; pending=False; stage=Completed; outcome=Partial. Actual app controls and returned WinGet observations only; no package identities, provider text or screenshots exported. Partial remains Partial; zero rows never means all software is up to date. No installation, source agreements or restart requested."
+      "detail": "control=True; invoked=True; result=True/Partial; fresh=True; renderedCounts=True; settled=True; windowClosed=True; schema=True; rows=67/available=21/unknown=46; pending=False; stage=Completed; outcome=Partial. Actual app controls and returned WinGet observations only; no package identities, provider text or screenshots exported. Partial remains Partial; zero rows never means all software is up to date. No installation, source agreements or restart requested."
     },
     {
       "name": "app-package-metadata-public-ui-contract",
