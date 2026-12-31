@@ -12,7 +12,7 @@ namespace MadClean.WindowsSmoke;
 /// </summary>
 internal static class UpdateTicksValidation
 {
-    private const string Wanted = "junegunn.fzf", Unwanted = "BurntSushi.ripgrep.MSVC", ForEveryone = "PuTTY.PuTTY";
+    private const string Wanted = "BurntSushi.ripgrep.MSVC", Unwanted = "junegunn.fzf", ForEveryone = "PuTTY.PuTTY";
 
     internal static int Run()
     {
@@ -67,7 +67,7 @@ internal static class UpdateTicksValidation
         wanted.IsSelected = true;
         if (Row(ForEveryone) is { } everyone) everyone.IsSelected = true;
         foreach (string id in new[] { Wanted, Unwanted, ForEveryone }) Console.WriteLine($"  {id}: everyone {Row(id)?.Offer.App?.MachineWide}; {await MadClean.Windows.WinGet.StructuredWingetInventory.DescribeInstalledAsync(id)}");
-        Check("knows the other needs permission", Row(ForEveryone)?.Offer.App?.MachineWide == true && wanted.Offer.App?.MachineWide == false, "");
+        Check("knows only one of them needs permission", Row(ForEveryone)?.Offer.App?.MachineWide == true && wanted.Offer.App?.MachineWide == false, "");
         int asked = 0;
         void Count(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
         {
