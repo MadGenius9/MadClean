@@ -231,9 +231,13 @@ public sealed partial class StructuredWingetInventory : IStructuredWingetInvento
         // Only decides whether the administrator prompt comes once up front, so not knowing is no failure of the scan.
         private static bool IsMachineWide(PackageVersionInfo installed)
         {
-            try { if ("Machine".Equals(installed.GetMetadata(PackageVersionMetadataField.InstalledScope), StringComparison.OrdinalIgnoreCase)) return true; }
+            // WinGet calls "for everyone" System here, although its own command line says Machine.
+            string scope = "";
+            try { scope = installed.GetMetadata(PackageVersionMetadataField.InstalledScope) ?? ""; }
             catch (Exception) { }
-            // WinGet often leaves the scope out, so look where Windows itself registers apps installed for everyone.
+            if (scope.ToLowerInvariant() is "system" or "machine") return true;
+            if (scope.Equals("User", StringComparison.OrdinalIgnoreCase)) return false;
+            // Without an answer, look where Windows itself registers apps installed for everyone.
             try { return installed.ProductCodes.Any(UninstallEntries.IsForEveryone); }
             catch (Exception) { return false; }
         }
